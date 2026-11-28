@@ -3,14 +3,6 @@
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:p="using:WinTool.WinUI.Properties"
       NavigationCacheMode="Required">
-    <Page.Resources>
-        <ResourceDictionary>
-            <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="ms-appx:///CommunityToolkit.WinUI.Controls.SettingsControls/SettingsCard/SettingsCard.xaml" />
-            </ResourceDictionary.MergedDictionaries>
-        </ResourceDictionary>
-    </Page.Resources>
-
     <Border Margin="8 0 0 0"
             Padding="20 0 20 36">
         <Grid RowDefinitions="Auto, *">
@@ -44,7 +36,7 @@
 
                             <StackPanel VerticalAlignment="Center"
                                         Grid.Column="1">
-                                <TextBlock Text="{x:Bind p:Resources.EnableSwitchLanguagePopup}" />
+                                <TextBlock Text="{x:Bind p:Resources.EnableInputPopup}" />
 
                                 <TextBlock Text="{x:Bind p:Resources.InputPopupDescription}"
                                            Style="{StaticResource CaptionTextBlockStyle}"
@@ -52,7 +44,7 @@
                                            Margin="0 4 0 0" />
                             </StackPanel>
 
-                            <ToggleSwitch IsOn="{Binding EnableSwitchLanguagePopup, Mode=TwoWay}"
+                            <ToggleSwitch IsOn="{Binding EnableInputPopup, Mode=TwoWay}"
                                           OnContent="{x:Bind p:Resources.On}"
                                           OffContent="{x:Bind p:Resources.Off}"
                                           Style="{StaticResource RightAlignedCompactToggleSwitchStyle}"

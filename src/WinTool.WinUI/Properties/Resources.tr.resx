@@ -126,7 +126,7 @@
   <data name="CreateFile" xml:space="preserve">
     <value>Dosya oluştur</value>
   </data>
-  <data name="EnableSwitchLanguagePopup" xml:space="preserve">
+  <data name="EnableInputPopup" xml:space="preserve">
     <value>Giriş açılır penceresini etkinleştir</value>
   </data>
   <data name="EnterNewShortcut" xml:space="preserve">

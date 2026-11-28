@@ -225,9 +225,9 @@ namespace WinTool.WinUI.Properties {
         /// <summary>
         ///   Looks up a localized string similar to Enable Input Popup.
         /// </summary>
-        public static string EnableSwitchLanguagePopup {
+        public static string EnableInputPopup {
             get {
-                return ResourceManager.GetString("EnableSwitchLanguagePopup", resourceCulture);
+                return ResourceManager.GetString("EnableInputPopup", resourceCulture);
             }
         }
         

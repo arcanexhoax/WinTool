@@ -4,7 +4,7 @@ using Microsoft.UI.Xaml.Media;
 
 namespace WinTool.WinUI.UI;
 
-public class PopupBackdrop : DesktopAcrylicBackdrop
+public partial class PopupBackdrop : DesktopAcrylicBackdrop
 {
     protected override void OnTargetConnected(ICompositionSupportsSystemBackdrop connectedTarget, XamlRoot xamlRoot)
     {
@@ -14,6 +14,10 @@ public class PopupBackdrop : DesktopAcrylicBackdrop
 
     protected override void OnDefaultSystemBackdropConfigurationChanged(ICompositionSupportsSystemBackdrop target, XamlRoot xamlRoot)
     {
+        // TODO remove when https://github.com/microsoft/WindowsAppSDK/discussions/4103 is fixed
+        if (target is null)
+            return;
+
         base.OnDefaultSystemBackdropConfigurationChanged(target, xamlRoot);
         GetDefaultSystemBackdropConfiguration(target, xamlRoot).IsInputActive = true;
     }

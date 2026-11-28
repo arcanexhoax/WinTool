@@ -1,0 +1,248 @@
+<Page x:Class="WinTool.WinUI.Views.Settings.SettingsView"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:converters="using:WinTool.WinUI.UI.Converters"
+      xmlns:p="using:WinTool.WinUI.Properties"
+      NavigationCacheMode="Required">
+    <Page.Resources>
+        <converters:EnumToStringConverter x:Key="EnumToStringConverter" />
+    </Page.Resources>
+
+    <Border Margin="8 0 0 0"
+            Padding="20 0 20 36">
+        <Grid RowDefinitions="Auto, *">
+            <TextBlock Text="{x:Bind p:Resources.Settings}"
+                       Style="{StaticResource TitleTextBlockStyle}"
+                       MaxWidth="1000" />
+
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                          VerticalScrollBarVisibility="Auto"
+                          Margin="0 24 0 0"
+                          Padding="0 0 20 0"
+                          Grid.Row="1">
+                <StackPanel MaxWidth="1000">
+                    <TextBlock Text="{x:Bind p:Resources.General}"
+                               Style="{StaticResource BodyStrongTextBlockStyle}" />
+
+                    <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="1"
+                            CornerRadius="4"
+                            MinHeight="60"
+                            Margin="0 8 0 0"
+                            Padding="20 10">
+                        <Grid ColumnDefinitions="Auto, *, 40, Auto">
+                            <TextBlock Text="{StaticResource Icon.Language}"
+                                       FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                                       FontSize="18"
+                                       Margin="0 0 18 0"
+                                       VerticalAlignment="Center" />
+
+                            <TextBlock Text="{x:Bind p:Resources.Language}"
+                                       VerticalAlignment="Center"
+                                       Grid.Column="1" />
+
+                            <ComboBox SelectedValue="{x:Bind ViewModel.SelectedLanguage, Mode=TwoWay}"
+                                      SelectedValuePath="Tag"
+                                      Width="150"
+                                      HorizontalAlignment="Right"
+                                      VerticalAlignment="Center"
+                                      Grid.Column="3">
+                                <ComboBoxItem Content="English"
+                                              Tag="en" />
+                                <ComboBoxItem Content="Deutsch"
+                                              Tag="de" />
+                                <ComboBoxItem Content="Español"
+                                              Tag="es" />
+                                <ComboBoxItem Content="Français"
+                                              Tag="fr" />
+                                <ComboBoxItem Content="Polski"
+                                              Tag="pl" />
+                                <ComboBoxItem Content="Português"
+                                              Tag="pt" />
+                                <ComboBoxItem Content="Русский"
+                                              Tag="ru" />
+                                <ComboBoxItem Content="Türkçe"
+                                              Tag="tr" />
+                                <ComboBoxItem Content="Українська"
+                                              Tag="uk" />
+                            </ComboBox>
+                        </Grid>
+                    </Border>
+
+                    <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="1"
+                            CornerRadius="4"
+                            MinHeight="60"
+                            Margin="0 2 0 0"
+                            Padding="20 10">
+                        <Grid ColumnDefinitions="Auto, *, 40, Auto">
+                            <TextBlock Text="{StaticResource Icon.Power}"
+                                       FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                                       FontSize="18"
+                                       Margin="0 0 18 0"
+                                       VerticalAlignment="Center" />
+
+                            <StackPanel VerticalAlignment="Center"
+                                        Grid.Column="1">
+                                <TextBlock Text="{x:Bind p:Resources.Animations}" />
+
+                                <TextBlock Text="{x:Bind p:Resources.AnimationsAutoDescription}"
+                                           Style="{StaticResource CaptionTextBlockStyle}"
+                                           Foreground="{ThemeResource SystemFillColorNeutralBrush}"
+                                           TextWrapping="Wrap"
+                                           Margin="0 4 0 0" />
+                            </StackPanel>
+
+                            <ComboBox SelectedValue="{x:Bind ViewModel.SelectedAnimationMode, Mode=TwoWay, Converter={StaticResource EnumToStringConverter}}"
+                                      SelectedValuePath="Tag"
+                                      Width="150"
+                                      HorizontalAlignment="Right"
+                                      VerticalAlignment="Center"
+                                      Grid.Column="3">
+                                <ComboBoxItem Content="{x:Bind p:Resources.Auto}"
+                                              Tag="Auto" />
+                                <ComboBoxItem Content="{x:Bind p:Resources.On}"
+                                              Tag="On" />
+                                <ComboBoxItem Content="{x:Bind p:Resources.Off}"
+                                              Tag="Off" />
+                            </ComboBox>
+                        </Grid>
+                    </Border>
+
+                    <TextBlock Text="{x:Bind p:Resources.Startup}"
+                               Style="{StaticResource BodyStrongTextBlockStyle}"
+                               Margin="0 36 0 0" />
+
+                    <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="1"
+                            CornerRadius="4"
+                            MinHeight="60"
+                            Margin="0 8 0 0"
+                            Padding="20 10">
+                        <Grid ColumnDefinitions="Auto, *, 40, Auto">
+                            <TextBlock Text="{StaticResource Icon.PowerButton}"
+                                       FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                                       FontSize="18"
+                                       Margin="0 0 18 0"
+                                       VerticalAlignment="Center" />
+
+                            <!-- TODO make vertical alignment as default value -->
+                            <TextBlock Text="{x:Bind p:Resources.LaunchOnStartup}"
+                                       VerticalAlignment="Center"
+                                       Grid.Column="1" />
+
+                            <ToggleSwitch IsOn="{Binding LaunchOnWindowsStartup, Mode=TwoWay}"
+                                          OnContent="{x:Bind p:Resources.On}"
+                                          OffContent="{x:Bind p:Resources.Off}"
+                                          Style="{StaticResource RightAlignedCompactToggleSwitchStyle}"
+                                          HorizontalAlignment="Right"
+                                          VerticalAlignment="Center"
+                                          Grid.Column="3" />
+                        </Grid>
+                    </Border>
+
+                    <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="1"
+                            CornerRadius="4"
+                            MinHeight="60"
+                            Margin="0 2 0 0"
+                            Padding="20 10">
+                        <Grid ColumnDefinitions="Auto, *, 40, Auto">
+                            <TextBlock Text="{StaticResource Icon.Shield}"
+                                       FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                                       FontSize="18"
+                                       Margin="0 0 18 0"
+                                       VerticalAlignment="Center" />
+
+                            <TextBlock Text="{x:Bind p:Resources.AlwaysRunAsAdmin}"
+                                       VerticalAlignment="Center"
+                                       Grid.Column="1" />
+
+                            <ToggleSwitch IsOn="{Binding AlwaysRunAsAdmin, Mode=TwoWay}"
+                                          OnContent="{x:Bind p:Resources.On}"
+                                          OffContent="{x:Bind p:Resources.Off}"
+                                          Style="{StaticResource RightAlignedCompactToggleSwitchStyle}"
+                                          HorizontalAlignment="Right"
+                                          VerticalAlignment="Center"
+                                          Grid.Column="3" />
+                        </Grid>
+                    </Border>
+
+                    <TextBlock Text="{x:Bind p:Resources.Appearance}"
+                               Style="{StaticResource BodyStrongTextBlockStyle}"
+                               Margin="0 36 0 0" />
+
+                    <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="1"
+                            CornerRadius="4"
+                            MinHeight="60"
+                            Margin="0 8 0 0"
+                            Padding="20 10">
+                        <Grid ColumnDefinitions="Auto, *, 40, Auto">
+                            <TextBlock Text="{StaticResource Icon.Theme}"
+                                       FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                                       FontSize="18"
+                                       Margin="0 0 18 0"
+                                       VerticalAlignment="Center" />
+
+                            <TextBlock Text="{x:Bind p:Resources.AppTheme}"
+                                       VerticalAlignment="Center"
+                                       Grid.Column="1" />
+
+                            <ComboBox SelectedValue="{x:Bind ViewModel.SelectedAppTheme, Mode=TwoWay, Converter={StaticResource EnumToStringConverter}}"
+                                      SelectedValuePath="Tag"
+                                      Width="150"
+                                      HorizontalAlignment="Right"
+                                      VerticalAlignment="Center"
+                                      Grid.Column="3">
+                                <ComboBoxItem Content="{x:Bind p:Resources.System}"
+                                              Tag="System" />
+                                <ComboBoxItem Content="{x:Bind p:Resources.Light}"
+                                              Tag="Light" />
+                                <ComboBoxItem Content="{x:Bind p:Resources.Dark}"
+                                              Tag="Dark" />
+                            </ComboBox>
+                        </Grid>
+                    </Border>
+
+                    <TextBlock Text="{x:Bind p:Resources.Notifications}"
+                               Style="{StaticResource BodyStrongTextBlockStyle}"
+                               Margin="0 36 0 0" />
+
+                    <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="1"
+                            CornerRadius="4"
+                            MinHeight="60"
+                            Margin="0 8 0 0"
+                            Padding="20 10">
+                        <Grid ColumnDefinitions="Auto, *, 40, Auto">
+                            <TextBlock Text="{StaticResource Icon.Sync}"
+                                       FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                                       FontSize="18"
+                                       Margin="0 0 18 0"
+                                       VerticalAlignment="Center" />
+
+                            <TextBlock Text="{x:Bind p:Resources.NewVersionNotifications}"
+                                       VerticalAlignment="Center"
+                                       Grid.Column="1" />
+
+                            <ToggleSwitch IsOn="{Binding NewVersionNotifications, Mode=TwoWay}"
+                                          OnContent="{x:Bind p:Resources.On}"
+                                          OffContent="{x:Bind p:Resources.Off}"
+                                          Style="{StaticResource RightAlignedCompactToggleSwitchStyle}"
+                                          HorizontalAlignment="Right"
+                                          VerticalAlignment="Center"
+                                          Grid.Column="3" />
+                        </Grid>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </Border>
+</Page>

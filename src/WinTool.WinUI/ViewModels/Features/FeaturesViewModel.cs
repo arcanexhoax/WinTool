@@ -9,7 +9,7 @@ public partial class FeaturesViewModel : ObservableObject
 
     private bool _isInitializing;
 
-    public bool EnableSwitchLanguagePopup
+    public bool EnableInputPopup
     {
         get; set
         {
@@ -25,7 +25,7 @@ public partial class FeaturesViewModel : ObservableObject
         _featuresOptions = featuresOptions;
         _isInitializing = true;
 
-        EnableSwitchLanguagePopup = _featuresOptions.CurrentValue.EnableInputPopup;
+        EnableInputPopup = _featuresOptions.CurrentValue.EnableInputPopup;
 
         _isInitializing = false;
     }

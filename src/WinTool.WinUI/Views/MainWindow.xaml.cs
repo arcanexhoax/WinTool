@@ -8,8 +8,10 @@ using System.IO;
 using Windows.Graphics;
 using WinTool.WinUI.ViewModels;
 using WinTool.WinUI.ViewModels.Features;
+using WinTool.WinUI.ViewModels.Settings;
 using WinTool.WinUI.ViewModels.Shortcuts;
 using WinTool.WinUI.Views.Features;
+using WinTool.WinUI.Views.Settings;
 using WinTool.WinUI.Views.Shortcuts;
 
 namespace WinTool.WinUI.Views;
@@ -18,15 +20,17 @@ public partial class MainWindow : Window
 {
     private readonly ShortcutsViewModel _shortcutsViewModel;
     private readonly FeaturesViewModel _featuresViewModel;
+    private readonly SettingsViewModel _settingsViewModel;
 
     private bool _allowClose;
 
     public MainViewModel ViewModel { get; }
 
-    public MainWindow(MainViewModel mainViewModel, ShortcutsViewModel shortcutsViewModel, FeaturesViewModel featuresViewModel)
+    public MainWindow(MainViewModel mainViewModel, ShortcutsViewModel shortcutsViewModel, FeaturesViewModel featuresViewModel, SettingsViewModel settingsViewModel)
     {
         _shortcutsViewModel = shortcutsViewModel;
         _featuresViewModel = featuresViewModel;
+        _settingsViewModel = settingsViewModel;
 
         InitializeComponent();
 
@@ -82,6 +86,7 @@ public partial class MainWindow : Window
         {
             "ShortcutsTab" => (typeof(ShortcutsView), _shortcutsViewModel),
             "FeaturesTab" => (typeof(FeaturesView), _featuresViewModel),
+            "SettingsTab" => (typeof(SettingsView), _settingsViewModel),
             _ => (typeof(Page), (ObservableObject?)null)
         };
 
@@ -102,12 +107,5 @@ public partial class MainWindow : Window
         ViewModel.OnWindowHidden();
     }
 
-    private void OnClosed(object sender, WindowEventArgs e)
-    {
-        //foreach (var view in _tabCache.Values)
-        //{
-        //    if (view.DataContext is IDisposable disposable)
-        //        disposable.Dispose();
-        //}
-    }
+    private void OnClosed(object _, WindowEventArgs e) => _settingsViewModel.Dispose();
 }

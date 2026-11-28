@@ -126,7 +126,7 @@
   <data name="CreateFile" xml:space="preserve">
     <value>Utwórz plik</value>
   </data>
-  <data name="EnableSwitchLanguagePopup" xml:space="preserve">
+  <data name="EnableInputPopup" xml:space="preserve">
     <value>Włącz wyskakujące okno wprowadzania</value>
   </data>
   <data name="EnterNewShortcut" xml:space="preserve">
