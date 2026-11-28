@@ -1,3 +1,4 @@
+using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.UI;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -6,7 +7,9 @@ using System;
 using System.IO;
 using Windows.Graphics;
 using WinTool.WinUI.ViewModels;
+using WinTool.WinUI.ViewModels.Features;
 using WinTool.WinUI.ViewModels.Shortcuts;
+using WinTool.WinUI.Views.Features;
 using WinTool.WinUI.Views.Shortcuts;
 
 namespace WinTool.WinUI.Views;
@@ -14,14 +17,16 @@ namespace WinTool.WinUI.Views;
 public partial class MainWindow : Window
 {
     private readonly ShortcutsViewModel _shortcutsViewModel;
+    private readonly FeaturesViewModel _featuresViewModel;
 
     private bool _allowClose;
 
     public MainViewModel ViewModel { get; }
 
-    public MainWindow(MainViewModel mainViewModel, ShortcutsViewModel shortcutsViewModel)
+    public MainWindow(MainViewModel mainViewModel, ShortcutsViewModel shortcutsViewModel, FeaturesViewModel featuresViewModel)
     {
         _shortcutsViewModel = shortcutsViewModel;
+        _featuresViewModel = featuresViewModel;
 
         InitializeComponent();
 
@@ -73,16 +78,17 @@ public partial class MainWindow : Window
         if (args.SelectedItem is not NavigationViewItem item)
             return;
 
-        var pageType = item.Name switch
+        var (pageType, vm) = item.Name switch
         {
-            "ShortcutsTab" => typeof(ShortcutsView),
-            _ => typeof(Page)
+            "ShortcutsTab" => (typeof(ShortcutsView), _shortcutsViewModel),
+            "FeaturesTab" => (typeof(FeaturesView), _featuresViewModel),
+            _ => (typeof(Page), (ObservableObject?)null)
         };
 
         if (TabContent.CurrentSourcePageType == pageType)
             return;
 
-        TabContent.Navigate(pageType, _shortcutsViewModel);
+        TabContent.Navigate(pageType, vm);
     }
 
     private void OnClosing(AppWindow sender, AppWindowClosingEventArgs e)

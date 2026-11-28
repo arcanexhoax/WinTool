@@ -1,0 +1,63 @@
+<Window x:Class="WinTool.WinUI.Views.Features.InputPopupWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="using:WinTool.WinUI.UI"
+        Title="WinTool Input Popup">
+    <Window.SystemBackdrop>
+        <ui:PopupBackdrop />
+    </Window.SystemBackdrop>
+    
+    <Border x:Name="RootBorder"
+            BorderBrush="{ThemeResource SurfaceStrokeColorDefaultBrush}"
+            BorderThickness="1"
+            CornerRadius="6">
+        <Grid>
+            <Grid x:Name="SelectionOverlay"
+                  IsHitTestVisible="False"
+                  Width="48"
+                  Height="38"
+                  HorizontalAlignment="Left"
+                  VerticalAlignment="Center">
+                <Grid.RenderTransform>
+                    <TranslateTransform x:Name="SelectionTranslate" />
+                </Grid.RenderTransform>
+
+                <Border Background="{ThemeResource ControlFillColorSecondaryBrush}"
+                        BorderBrush="{ThemeResource SurfaceStrokeColorDefaultBrush}"
+                        BorderThickness="1"
+                        CornerRadius="6" />
+
+                <Border Background="{ThemeResource AccentFillColorDefaultBrush}"
+                        CornerRadius="2"
+                        RenderTransformOrigin="0.5 0.5"
+                        Width="20"
+                        Height="3"
+                        Margin="0 0 0 3"
+                        VerticalAlignment="Bottom">
+                    <Border.RenderTransform>
+                        <ScaleTransform x:Name="AccentScale" />
+                    </Border.RenderTransform>
+                </Border>
+            </Grid>
+
+            <ItemsControl x:Name="LanguageItemsControl"
+                          ItemsSource="{Binding AllLanguages}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Width="48"
+                                Height="38">
+                            <TextBlock Text="{Binding Name}"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center" />
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </Grid>
+    </Border>
+</Window>

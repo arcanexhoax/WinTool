@@ -25,6 +25,7 @@ using WinTool.WinUI.ViewModels.Features;
 using WinTool.WinUI.ViewModels.Settings;
 using WinTool.WinUI.ViewModels.Shortcuts;
 using WinTool.WinUI.Views;
+using WinTool.WinUI.Views.Features;
 using WinTool.WinUI.Views.Shortcuts;
 
 namespace WinTool.WinUI;
@@ -40,7 +41,7 @@ public partial class App : Application
     private bool _isShuttingDown;
     private string? _currentLanguage;
     private AppTheme _currentTheme;
-    //private InputPopupWindow? _inputPopupWindow;
+    private InputPopupWindow? _inputPopupWindow;
     private TaskbarIcon? _trayIcon;
     private UpdateService? _updateService;
     private IOptionsMonitor<SettingsOptions>? _settingsOptions;
@@ -71,9 +72,9 @@ public partial class App : Application
         builder.Services.AddTransient<ShortcutsView>();
         builder.Services.AddTransient<EditShortcutView>();
         builder.Services.AddTransient<RunWithArgsWindow>();
-        //builder.Services.AddTransient<FeaturesView>();
+        builder.Services.AddTransient<FeaturesView>();
+        builder.Services.AddTransient<InputPopupWindow>();
         //builder.Services.AddTransient<SettingsView>();
-        //builder.Services.AddTransient<InputPopupWindow>();
         builder.Services.AddTransient<MainViewModel>();
         builder.Services.AddTransient<InputPopupViewModel>();
         builder.Services.AddTransient<ShortcutsViewModel>();
@@ -93,7 +94,7 @@ public partial class App : Application
         builder.Services.AddSingleton<ShortcutContext>();
         builder.Services.AddSingleton<AppState>();
         builder.Services.AddSingleton<RunWithArgsDialogState>();
-        builder.Services.AddSingleton<IKeyInterceptor>(_ => new KeyInterceptor());
+        builder.Services.AddSingleton<IKeyInterceptor>(_ => new KeyInterceptor()); // TODO add Start method
         builder.Services.AddSingleton<WritableOptions<SettingsOptions>>();
         builder.Services.AddSingleton<WritableOptions<FeaturesOptions>>();
         builder.Services.AddSingleton<WritableOptions<ShortcutsOptions>>();
@@ -131,7 +132,7 @@ public partial class App : Application
             return;
 
         // activate the popup window
-        //_inputPopupWindow = _app.Services.GetRequiredService<InputPopupWindow>();
+        _inputPopupWindow = _app.Services.GetRequiredService<InputPopupWindow>();
         MainWindow = _app.Services.GetRequiredService<MainWindow>();
 
         ApplyTheme(settings.AppTheme);
@@ -211,17 +212,17 @@ public partial class App : Application
 
     private void ApplyTheme(AppTheme selectedTheme)
     {
-        if (MainWindow?.Content is FrameworkElement root)
+        var theme = selectedTheme switch
         {
-            root.RequestedTheme = selectedTheme switch
-            {
-                AppTheme.Light => ElementTheme.Light,
-                AppTheme.Dark => ElementTheme.Dark,
-                _ => ElementTheme.Default
-            };
-        }
+            AppTheme.Light => ElementTheme.Light,
+            AppTheme.Dark => ElementTheme.Dark,
+            _ => ElementTheme.Default
+        };
 
-        //_inputPopupWindow?.RefreshBackdrop();
+        if (MainWindow?.Content is FrameworkElement root)
+            root.RequestedTheme = theme;
+        if (_inputPopupWindow?.Content is FrameworkElement popupRoot)
+            popupRoot.RequestedTheme = theme;
 
         _currentTheme = selectedTheme;
     }
@@ -352,6 +353,7 @@ public partial class App : Application
         _updateService?.UpdateChecked -= OnUpdateChecked;
         _updateService?.NewUpdateAvailable -= OnNewUpdateAvailable;
         _trayIcon?.Dispose();
+        _inputPopupWindow?.Close();
 
         await _app.StopAsync();
         _app.Dispose();

@@ -126,6 +126,9 @@ public class NativeMethods
     internal static extern int GetKeyboardLayoutList(int nBuff, [Out] IntPtr[]? lpList);
 
     [DllImport("user32.dll")]
+    internal static extern uint GetDpiForWindow(nint hwnd);
+
+    [DllImport("user32.dll")]
     public static extern bool EnumWindows(EnumWindowsProc enumProc, IntPtr lParam);
 
     [DllImport("user32.dll")]
@@ -194,15 +197,16 @@ public class NativeMethods
         SendMessage(hwnd, WM_LBUTTONUP, nint.Zero, nint.Zero);
     }
 
-    public static void ShowWindowAsPopup(nint hwnd)
+    public static void ConfigurePopup(nint hwnd)
     {
         int exStyle = (int)GetWindowLong(hwnd, GWL.GWL_EXSTYLE);
 
         exStyle |= (int)WS_EX.TOOLWINDOW;
         exStyle |= (int)WS_EX.NOACTIVATE;
+        exStyle &= ~(int)WS_EX.APPWINDOW;
 
         SetWindowLong(hwnd, GWL.GWL_EXSTYLE, exStyle);
-        SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+        SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
     }
 
     public static void SetWindowWidth(nint hwnd, int width)

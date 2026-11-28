@@ -46,14 +46,18 @@ public partial class InputPopupViewModel : ObservableObject
         if (caretRect == null)
             return;
 
-        CurrentLanguage = GetThreeLettersNativeName(newCulture);
-
-        foreach (var language in AllLanguages!)
+        // TODO add TryEnqueue extension with immediate execution if it's already on the UI thread
+        App.Dispatcher.TryEnqueue(() =>
         {
-            language.IsSelected = language.CultureInfo.Equals(newCulture);
-        }
+            CurrentLanguage = GetThreeLettersNativeName(newCulture);
 
-        ShowPopup?.Invoke(new Point(caretRect.Value.right, caretRect.Value.bottom));
+            foreach (var language in AllLanguages!)
+            {
+                language.IsSelected = language.CultureInfo.Equals(newCulture);
+            }
+
+            ShowPopup?.Invoke(new Point(caretRect.Value.right, caretRect.Value.bottom));
+        });
     }
 
     private string GetThreeLettersNativeName(CultureInfo culture)
