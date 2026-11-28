@@ -19,6 +19,8 @@ public partial class ShortcutView : UserControl
 
     private void OnDataContextChanged(FrameworkElement sender, DataContextChangedEventArgs args) => Bindings.Update();
 
+    private FontIcon GetFontIcon(string? glyph) => new() { Glyph = (string)Application.Current.Resources[glyph] };
+
     private Visibility GetShortcutVisibility(Shortcut? shortcut) => shortcut is not null ? Visibility.Visible : Visibility.Collapsed;
 
     private Visibility GetNotSpecifiedVisibility(Shortcut? shortcut) => shortcut is null ? Visibility.Visible : Visibility.Collapsed;

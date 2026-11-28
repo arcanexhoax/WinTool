@@ -18,7 +18,7 @@ public partial class ShortcutViewModel(ShortcutsService shortcutsService, Shortc
     [ObservableProperty]
     public partial Shortcut? Shortcut { get; set; } = shortcutCommand.Shortcut;
 
-    public string Icon { get; } = (string)Application.Current.Resources[$"Icon.{shortcutCommand.Id}"];
+    public string Icon { get; } = $"Icon.{shortcutCommand.Id}";
 
     public string Description { get; } = Resources.ResourceManager.GetString(shortcutCommand.Id)!;
 

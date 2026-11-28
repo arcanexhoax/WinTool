@@ -11,28 +11,22 @@
                        Style="{StaticResource TitleTextBlockStyle}"
                        MaxWidth="1000" />
 
-            <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+            <ScrollViewer x:Name="ContentScrollViewer"
+                          HorizontalScrollBarVisibility="Disabled"
                           VerticalScrollBarVisibility="Auto"
                           Margin="0 24 0 0"
                           Padding="0 0 20 0"
                           Grid.Row="1">
-                <StackPanel MaxWidth="1000">
+                <StackPanel Width="{Binding ViewportWidth, ElementName=ContentScrollViewer}"
+                            MaxWidth="1000">
                     <TextBlock Text="{x:Bind p:Resources.WindowsExplorer}"
-                               Style="{StaticResource BodyStrongTextBlockStyle}" />
+                               Style="{StaticResource BodyStrongTextBlockStyle}"
+                               Margin="1 0 0 8"/>
 
-                    <ItemsControl ItemsSource="{x:Bind ViewModel.Shortcuts}"
-                                  Margin="0 8 0 0">
+                    <ItemsControl ItemsSource="{x:Bind ViewModel.Shortcuts}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                                        BorderThickness="1"
-                                        CornerRadius="4"
-                                        MinHeight="60"
-                                        Margin="0 0 0 2"
-                                        Padding="20 10">
-                                    <shortcuts:ShortcutView />
-                                </Border>
+                                <shortcuts:ShortcutView Margin="0 0 0 2" />
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
