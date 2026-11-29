@@ -5,6 +5,7 @@
       xmlns:p="using:WinTool.WinUI.Properties"
       xmlns:ctrl="using:CommunityToolkit.WinUI.Controls"
       xmlns:ctk="using:CommunityToolkit.WinUI"
+      xmlns:settings="using:WinTool.WinUI.Views.Settings"
       NavigationCacheMode="Required">
     <Page.Resources>
         <converters:EnumToStringConverter x:Key="EnumToStringConverter" />
@@ -108,6 +109,25 @@
                                       OffContent="{x:Bind p:Resources.Off}"
                                       Style="{StaticResource RightAlignedCompactToggleSwitchStyle}" />
                     </ctrl:SettingsCard>
+
+                    <TextBlock Text="{x:Bind p:Resources.About}"
+                               Style="{StaticResource BodyStrongTextBlockStyle}"
+                               Margin="1 36 0 8" />
+
+                    <ctrl:SettingsExpander x:Name="AboutExpander"
+                                           HeaderIcon="{ctk:BitmapIcon Source=ms-appx:///Resources/icon.ico}"
+                                           Header="{x:Bind p:Resources.WinTool}"
+                                           Description="{x:Bind p:Resources.AboutDescription}">
+                        <ctrl:SettingsExpander.Items>
+                            <settings:UpdateSettingsView ViewModel="{x:Bind ViewModel.UpdateViewModel}" />
+                            <ctrl:SettingsCard Header="{x:Bind p:Resources.GitHubDescription}"
+                                               ActionIcon="{ctk:FontIcon Glyph={StaticResource Icon.Open}}"
+                                               Command="{x:Bind ViewModel.OpenGitHubCommand}"
+                                               IsClickEnabled="True"/>
+                        </ctrl:SettingsExpander.Items>
+                        <TextBlock Text="{x:Bind ViewModel.UpdateViewModel.CurrentVersion, Mode=OneWay}"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </ctrl:SettingsExpander>
                 </StackPanel>
             </ScrollViewer>
         </Grid>

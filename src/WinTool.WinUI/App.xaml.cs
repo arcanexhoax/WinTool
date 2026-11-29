@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.Input;
 using GlobalKeyInterceptor;
 using H.NotifyIcon;
+using H.NotifyIcon.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -42,8 +43,9 @@ public partial class App : Application
     private string? _currentLanguage;
     private AppTheme _currentTheme;
     private InputPopupWindow? _inputPopupWindow;
-    private TaskbarIcon? _trayIcon;
+    private TaskbarIcon? _trayIcon; // TODO tray icon menu theme
     private UpdateService? _updateService;
+    private TaskbarOverlay? _taskbarOverlay;
     private IOptionsMonitor<SettingsOptions>? _settingsOptions;
 
     public static MainWindow? MainWindow { get; private set; }
@@ -69,19 +71,18 @@ public partial class App : Application
         builder.Services.Configure<UpdateOptions>(builder.Configuration.GetSection(nameof(UpdateOptions)));
 
         builder.Services.AddTransient<MainWindow>();
-        builder.Services.AddTransient<ShortcutsView>();
         builder.Services.AddTransient<EditShortcutView>();
         builder.Services.AddTransient<RunWithArgsWindow>();
-        builder.Services.AddTransient<FeaturesView>();
         builder.Services.AddTransient<InputPopupWindow>();
-        //builder.Services.AddTransient<SettingsView>();
         builder.Services.AddTransient<MainViewModel>();
         builder.Services.AddTransient<InputPopupViewModel>();
         builder.Services.AddTransient<ShortcutsViewModel>();
         builder.Services.AddTransient<FeaturesViewModel>();
         builder.Services.AddTransient<SettingsViewModel>();
+        builder.Services.AddTransient<UpdateSettingsViewModel>();
         builder.Services.AddTransient<RunWithArgsViewModel>();
         builder.Services.AddTransient<EditShortcutViewModel>();
+        builder.Services.AddTransient<TaskbarOverlay>();
         builder.Services.AddSingleton<ShellCommandHandler>();
         builder.Services.AddSingleton<Shell>();
         builder.Services.AddSingleton<KeyboardLayoutManager>();
@@ -134,6 +135,7 @@ public partial class App : Application
         // activate the popup window
         _inputPopupWindow = _app.Services.GetRequiredService<InputPopupWindow>();
         MainWindow = _app.Services.GetRequiredService<MainWindow>();
+        _taskbarOverlay = _app.Services.GetRequiredService<TaskbarOverlay>();
 
         ApplyTheme(settings.AppTheme);
         InitializeTrayIcon();
@@ -231,6 +233,7 @@ public partial class App : Application
     {
         _trayIcon = (TaskbarIcon)Resources["TrayIcon"];
         _trayIcon.LeftClickCommand = new RelayCommand(OnTrayIconOpen);
+        _trayIcon.TrayIcon.MessageWindow.MouseEventReceived += OnUpdateNotificationClicked;
 
         var menu = (MenuFlyout)_trayIcon.ContextFlyout;
         ((MenuFlyoutItem)menu.Items[0]).Command = new RelayCommand(OnTrayIconOpen);
@@ -259,7 +262,7 @@ public partial class App : Application
     private void ApplyUpdateAvailability(bool isUpdateAvailable)
     {
         _isUpdateAvailable = isUpdateAvailable;
-        MainWindow?.SetUpdateOverlay(isUpdateAvailable);
+        _taskbarOverlay?.SetUpdateAvailable(isUpdateAvailable);
 
         if (_trayIcon is null)
             return;
@@ -287,8 +290,12 @@ public partial class App : Application
     private void RecreateMainWindow()
     {
         var wasVisible = MainWindow?.AppWindow.IsVisible == true;
+
+        _taskbarOverlay?.Dispose();
         MainWindow?.ForceClose();
+
         MainWindow = _app.Services.GetRequiredService<MainWindow>();
+        _taskbarOverlay = _app.Services.GetRequiredService<TaskbarOverlay>();
 
         ApplyTheme(_currentTheme);
         ApplyUpdateAvailability(_isUpdateAvailable);
@@ -301,12 +308,6 @@ public partial class App : Application
 
     private void OnTrayIconClose() => Shutdown();
 
-    private void OnUpdateNotificationClicked(object sender, RoutedEventArgs e)
-    {
-        OpenMainWindow();
-        //_mainWindow?.OpenAboutSettings();
-    }
-
     private void OnNewUpdateAvailable(UpdateCheckResult result)
     {
         Dispatcher.TryEnqueue(() =>
@@ -314,10 +315,22 @@ public partial class App : Application
             if (_settingsOptions?.CurrentValue.Notifications.NewVersions == false)
                 return;
 
-            //_trayIcon?.ShowBalloonTip(
-            //    WinTool.Properties.Resources.WinTool,
-            //    $"{WinTool.Properties.Resources.NewVersionAvailable}: {result.LatestVersion.ToString(3)}",
-            //    BalloonIcon.Info);
+            _trayIcon?.ShowNotification(
+                Properties.Resources.WinTool,
+                $"{Properties.Resources.NewVersionAvailable}: {result.LatestVersion.ToString(3)}",
+                NotificationIcon.Info);
+        });
+    }
+
+    private void OnUpdateNotificationClicked(object? sender, MessageWindow.MouseEventReceivedEventArgs e)
+    {
+        if (e.MouseEvent != MouseEvent.BalloonToolTipClicked)
+            return;
+
+        Dispatcher.TryEnqueue(() =>
+        {
+            OpenMainWindow();
+            MainWindow?.OpenAboutSettings();
         });
     }
 
@@ -352,6 +365,8 @@ public partial class App : Application
         _isShuttingDown = true;
         _updateService?.UpdateChecked -= OnUpdateChecked;
         _updateService?.NewUpdateAvailable -= OnNewUpdateAvailable;
+
+        _taskbarOverlay?.Dispose();
         _trayIcon?.Dispose();
         _inputPopupWindow?.Close();
 

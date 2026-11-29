@@ -66,15 +66,8 @@ public partial class MainWindow : Window
     {
         Tabs.SelectedItem = SettingsTab;
 
-        //if (TabContent.Content is SettingsView settingsView)
-        //    settingsView.OpenAbout();
-    }
-
-    public void SetUpdateOverlay(bool isUpdateAvailable)
-    {
-        //TaskbarInfo.Overlay = isUpdateAvailable
-        //    ? new BitmapImage(new Uri("pack://application:,,,/Resources/update-overlay.png"))
-        //    : null;
+        if (TabContent.Content is SettingsView settingsView)
+            settingsView.OpenAbout();
     }
 
     private void OnTabSelected(NavigationView sender, NavigationViewSelectionChangedEventArgs args)

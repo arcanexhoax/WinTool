@@ -31,6 +31,25 @@ public class NativeMethods
 
     public delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
     public delegate void EffectivePowerModeCallback(EffectivePowerMode mode, nint context);
+    public delegate nint SubclassProc(nint hwnd, uint message, nuint wParam, nint lParam, nuint subclassId, nuint referenceData);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    internal static extern uint RegisterWindowMessage(string message);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    internal static extern bool ChangeWindowMessageFilterEx(nint hwnd, uint message, uint action, nint changeFilter);
+
+    [DllImport("comctl32.dll")]
+    internal static extern bool SetWindowSubclass(nint hwnd, SubclassProc callback, nuint subclassId, nuint referenceData);
+
+    [DllImport("comctl32.dll")]
+    internal static extern bool RemoveWindowSubclass(nint hwnd, SubclassProc callback, nuint subclassId);
+
+    [DllImport("comctl32.dll")]
+    internal static extern nint DefSubclassProc(nint hwnd, uint message, nuint wParam, nint lParam);
+
+    [DllImport("user32.dll")]
+    internal static extern bool DestroyIcon(nint icon);
 
     [DllImport("user32.dll")]
     internal static extern IntPtr FindWindow(string? lpClassName, string lpWindowName);

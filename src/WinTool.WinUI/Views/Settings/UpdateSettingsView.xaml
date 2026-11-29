@@ -1,0 +1,102 @@
+<UserControl x:Class="WinTool.WinUI.Views.Settings.UpdateSettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:models="using:WinTool.WinUI.Models"
+             xmlns:p="using:WinTool.WinUI.Properties">
+    <UserControl.Resources>
+        <ResourceDictionary Source="ms-appx:///CommunityToolkit.WinUI.Controls.SettingsControls/SettingsExpander/SettingsExpander.xaml" />
+    </UserControl.Resources>
+
+    <Border Background="{ThemeResource SettingsCardBackground}"
+            BackgroundSizing="InnerBorderEdge"
+            BorderBrush="{ThemeResource SettingsCardBorderBrush}"
+            BorderThickness="{ThemeResource SettingsExpanderItemBorderThickness}"
+            MinWidth="{ThemeResource SettingsCardMinWidth}"
+            MinHeight="52"
+            Padding="{ThemeResource SettingsExpanderItemPadding}">
+        <Grid ColumnDefinitions="*, Auto"
+              ColumnSpacing="20">
+            <TextBlock Text="{x:Bind p:Resources.CheckForUpdatesDescription}"
+                       TextWrapping="Wrap"
+                       Visibility="{x:Bind GetVisibility(ViewModel.UpdateState, models:UpdateState.NotChecked), Mode=OneWay}"
+                       VerticalAlignment="Center" />
+            
+            <StackPanel Visibility="{x:Bind GetVisibility(ViewModel.UpdateState, models:UpdateState.Checking), Mode=OneWay}"
+                        Spacing="8">
+                <TextBlock Text="{x:Bind p:Resources.CheckingForUpdates}" />
+                <ProgressBar IsIndeterminate="True"
+                             Height="4" />
+            </StackPanel>
+            
+            <TextBlock Text="{x:Bind p:Resources.LatestVersionInstalled}"
+                       Visibility="{x:Bind GetVisibility(ViewModel.UpdateState, models:UpdateState.UpToDate), Mode=OneWay}"
+                       TextWrapping="Wrap"
+                       VerticalAlignment="Center" />
+
+            <TextBlock Visibility="{x:Bind GetVisibility(ViewModel.UpdateState, models:UpdateState.Available), Mode=OneWay}"
+                       VerticalAlignment="Center"
+                       TextWrapping="Wrap">
+                <Run Text="{x:Bind p:Resources.NewVersionAvailable}" />
+                <Run Text="{x:Bind ViewModel.AvailableVersion, Mode=OneWay}" />
+            </TextBlock>
+            
+            <StackPanel Visibility="{x:Bind GetVisibility(ViewModel.UpdateState, models:UpdateState.Downloading), Mode=OneWay}">
+                <TextBlock Text="{x:Bind p:Resources.DownloadingUpdate}"
+                           TextWrapping="Wrap"/>
+                <ProgressBar Value="{x:Bind ViewModel.DownloadProgress, Mode=OneWay}"
+                             Height="4"
+                             Margin="0 8 0 0" />
+                <TextBlock Text="{x:Bind ViewModel.DownloadProgressText, Mode=OneWay}"
+                           Style="{StaticResource CaptionTextBlockStyle}"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                           Margin="0 4 0 0" />
+            </StackPanel>
+            
+            <StackPanel Visibility="{x:Bind GetVisibility(ViewModel.UpdateState, models:UpdateState.Installing), Mode=OneWay}"
+                        Spacing="8">
+                <TextBlock Text="{x:Bind p:Resources.LaunchingInstaller}"
+                           TextWrapping="Wrap"/>
+                <ProgressBar IsIndeterminate="True"
+                             Height="4" />
+            </StackPanel>
+            
+            <TextBlock Text="{x:Bind ViewModel.UpdateErrorMessage, Mode=OneWay}"
+                       Visibility="{x:Bind GetVisibility(ViewModel.UpdateState, models:UpdateState.Error), Mode=OneWay}"
+                       Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                       TextWrapping="Wrap"
+                       VerticalAlignment="Center" />
+            
+            <Button Content="{x:Bind p:Resources.CheckForUpdates}"
+                    Command="{x:Bind ViewModel.CheckForUpdatesCommand}"
+                    Visibility="{x:Bind GetCheckVisibility(ViewModel.UpdateState), Mode=OneWay}"
+                    Grid.Column="1" />
+            
+            <StackPanel Visibility="{x:Bind GetVisibility(ViewModel.UpdateState, models:UpdateState.Available), Mode=OneWay}"
+                        Orientation="Horizontal"
+                        Spacing="8"
+                        Grid.Column="1">
+                <Button Command="{x:Bind ViewModel.ShowReleaseNotesCommand}">
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="6">
+                        <TextBlock Text="{x:Bind p:Resources.WhatsNew}" />
+                        <FontIcon Glyph="{StaticResource Icon.Open}"
+                                  FontSize="12" />
+                    </StackPanel>
+                </Button>
+                <Button Content="{x:Bind p:Resources.DownloadAndInstall}"
+                        Command="{x:Bind ViewModel.DownloadAndInstallCommand}"
+                        Style="{StaticResource AccentButtonStyle}" />
+            </StackPanel>
+            
+            <Button Content="{x:Bind p:Resources.Cancel}"
+                    Command="{x:Bind ViewModel.CancelUpdateCommand}"
+                    Visibility="{x:Bind GetVisibility(ViewModel.UpdateState, models:UpdateState.Downloading), Mode=OneWay}"
+                    Grid.Column="1" />
+            
+            <Button Content="{x:Bind p:Resources.TryAgain}"
+                    Command="{x:Bind ViewModel.CheckForUpdatesCommand}"
+                    Visibility="{x:Bind GetVisibility(ViewModel.UpdateState, models:UpdateState.Error), Mode=OneWay}"
+                    Grid.Column="1" />
+        </Grid>
+    </Border>
+</UserControl>
