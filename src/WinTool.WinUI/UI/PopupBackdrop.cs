@@ -14,7 +14,7 @@ public partial class PopupBackdrop : DesktopAcrylicBackdrop
 
     protected override void OnDefaultSystemBackdropConfigurationChanged(ICompositionSupportsSystemBackdrop target, XamlRoot xamlRoot)
     {
-        // TODO remove when https://github.com/microsoft/WindowsAppSDK/discussions/4103 is fixed
+        // Sometimes target may be null when the window is closing
         if (target is null)
             return;
 

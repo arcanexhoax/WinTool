@@ -17,7 +17,8 @@
             <!-- TODO make vertical alignment as default value -->
             <TextBlock Text="{x:Bind p:Resources.Settings}"
                        Style="{StaticResource TitleTextBlockStyle}"
-                       MaxWidth="1000" />
+                       MaxWidth="1000"
+                       Margin="0 0 20 0" />
 
             <ScrollViewer x:Name="ContentScrollViewer"
                           HorizontalScrollBarVisibility="Disabled"

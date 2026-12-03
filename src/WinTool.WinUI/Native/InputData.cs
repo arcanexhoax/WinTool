@@ -2,6 +2,7 @@ using System;
 using System.Runtime.InteropServices;
 
 namespace WinTool.WinUI.Native;
+
 internal enum INPUTTYPE : uint
 {
     INPUTMOUSE = 0,
@@ -55,8 +56,5 @@ internal struct INPUT
     public INPUTTYPE Type;
     public InputUnion Data;
 
-    public static int Size
-    {
-        get { return Marshal.SizeOf(typeof(INPUT)); }
-    }
+    public static int Size => Marshal.SizeOf<INPUT>();
 }

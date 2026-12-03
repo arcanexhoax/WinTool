@@ -43,7 +43,7 @@ public partial class App : Application
     private string? _currentLanguage;
     private AppTheme _currentTheme;
     private InputPopupWindow? _inputPopupWindow;
-    private TaskbarIcon? _trayIcon; // TODO tray icon menu theme
+    private TaskbarIcon? _trayIcon;
     private UpdateService? _updateService;
     private TaskbarOverlay? _taskbarOverlay;
     private IOptionsMonitor<SettingsOptions>? _settingsOptions;
@@ -226,20 +226,23 @@ public partial class App : Application
         if (_inputPopupWindow?.Content is FrameworkElement popupRoot)
             popupRoot.RequestedTheme = theme;
 
+        _trayIcon?.RequestedTheme = theme;
         _currentTheme = selectedTheme;
     }
 
     private void InitializeTrayIcon()
     {
         _trayIcon = (TaskbarIcon)Resources["TrayIcon"];
-        _trayIcon.LeftClickCommand = new RelayCommand(OnTrayIconOpen);
+        _trayIcon.ContextMenuMode = ContextMenuMode.SecondWindow;
+        _trayIcon.LeftClickCommand = new RelayCommand(OpenMainWindow);
         _trayIcon.TrayIcon.MessageWindow.MouseEventReceived += OnUpdateNotificationClicked;
 
         var menu = (MenuFlyout)_trayIcon.ContextFlyout;
-        ((MenuFlyoutItem)menu.Items[0]).Command = new RelayCommand(OnTrayIconOpen);
-        ((MenuFlyoutItem)menu.Items[2]).Command = new RelayCommand(OnTrayIconClose);
+        ((MenuFlyoutItem)menu.Items[0]).Command = new RelayCommand(OpenMainWindow);
+        ((MenuFlyoutItem)menu.Items[2]).Command = new RelayCommand(Shutdown);
 
         UpdateTrayIconLocalization();
+        ApplyTheme(_currentTheme);
         ApplyUpdateAvailability(_isUpdateAvailable);
 
         _trayIcon.Visibility = Visibility.Visible;
@@ -251,7 +254,6 @@ public partial class App : Application
         if (_trayIcon is null)
             return;
 
-        // TODO use .resw to remove this code
         _trayIcon.ToolTipText = Properties.Resources.TrayToolTip;
 
         var menu = (MenuFlyout)_trayIcon.ContextFlyout;
@@ -303,10 +305,6 @@ public partial class App : Application
         if (wasVisible)
             OpenMainWindow();
     }
-
-    private void OnTrayIconOpen() => OpenMainWindow();
-
-    private void OnTrayIconClose() => Shutdown();
 
     private void OnNewUpdateAvailable(UpdateCheckResult result)
     {
