@@ -48,11 +48,7 @@ public partial class ShortcutsService : BackgroundService
             { ShortcutNames.OpenFolderInCmd, new(ShortcutNames.OpenFolderInCmd, null, _shellCommandHandler.OpenInCmdAsync) },
             { ShortcutNames.OpenFolderInCmdAsAdmin, new(ShortcutNames.OpenFolderInCmdAsAdmin, null, _shellCommandHandler.OpenInCmdAsAdminAsync) }
         };
-    }
 
-    protected override Task ExecuteAsync(CancellationToken stoppingToken)
-    {
-        // TODO move to ctor
         foreach (var (name, scStr) in _options.CurrentValue.Shortcuts)
         {
             if (Shortcut.TryParse(scStr, KeyState.Down, out var shortcut)
@@ -62,9 +58,9 @@ public partial class ShortcutsService : BackgroundService
                 Shortcuts[shortcut] = shortcutCommand;
             }
         }
-
-        return Task.CompletedTask;
     }
+
+    protected override Task ExecuteAsync(CancellationToken stoppingToken) => Task.CompletedTask;
 
     private void OnShortcutPressed(object? sender, ShortcutPressedEventArgs e)
     {

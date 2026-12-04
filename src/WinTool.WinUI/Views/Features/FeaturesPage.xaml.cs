@@ -4,9 +4,9 @@ using WinTool.WinUI.ViewModels.Features;
 
 namespace WinTool.WinUI.Views.Features;
 
-public partial class FeaturesView : Page
+public partial class FeaturesPage : Page
 {
-    public FeaturesView()
+    public FeaturesPage()
     {
         InitializeComponent();
     }

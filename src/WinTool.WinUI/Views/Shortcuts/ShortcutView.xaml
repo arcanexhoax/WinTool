@@ -8,26 +8,17 @@
     <ctkc:SettingsCard HeaderIcon="{x:Bind GetFontIcon(ViewModel.Icon)}"
                        Header="{x:Bind ViewModel.Description}">
         <StackPanel Background="Transparent"
-                    Orientation="Horizontal"
-                    PointerEntered="OnPointerEntered"
-                    PointerExited="OnPointerExited">
-            <Button x:Name="EditButton"
-                    Command="{x:Bind ViewModel.EditShortcutCommand}"
-                    Content="{ctk:FontIcon Glyph={StaticResource Icon.Edit}}"
-                    IsTabStop="False"
-                    Visibility="Collapsed"
-                    Margin="0 0 8 0" />
-
-            <!-- TODO make Shortcut as a button to remove separate edit button -->
+                    Orientation="Horizontal">
             <ctrl:Shortcut Value="{x:Bind ViewModel.Shortcut, Mode=OneWay}"
                            Visibility="{x:Bind GetShortcutVisibility(ViewModel.Shortcut), Mode=OneWay}"
+                           Command="{x:Bind ViewModel.EditShortcutCommand}"
+                           IsClickable="True"
                            FontSize="14"
                            VerticalAlignment="Center" />
 
             <TextBlock Text="{x:Bind p:Resources.NotSpecified}"
                        Foreground="{ThemeResource SystemFillColorCautionBrush}"
-                       Visibility="{x:Bind GetNotSpecifiedVisibility(ViewModel.Shortcut), Mode=OneWay}"
-                       VerticalAlignment="Center" />
+                       Visibility="{x:Bind GetNotSpecifiedVisibility(ViewModel.Shortcut), Mode=OneWay}" />
         </StackPanel>
     </ctkc:SettingsCard>
 </UserControl>

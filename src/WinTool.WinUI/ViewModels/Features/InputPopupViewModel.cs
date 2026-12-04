@@ -46,7 +46,6 @@ public partial class InputPopupViewModel : ObservableObject
         if (caretRect == null)
             return;
 
-        // TODO add TryEnqueue extension with immediate execution if it's already on the UI thread
         App.Dispatcher.TryEnqueue(() =>
         {
             CurrentLanguage = GetThreeLettersNativeName(newCulture);

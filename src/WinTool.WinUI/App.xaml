@@ -8,6 +8,7 @@
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
                 <ResourceDictionary Source="UI/Icons.xaml" />
                 <ResourceDictionary Source="UI/Controls/Shortcut.xaml" />
+                <ResourceDictionary Source="UI/Controls/TextBlock.xaml" />
                 <ResourceDictionary Source="ms-appx:///CommunityToolkit.WinUI.Controls.SettingsControls/SettingsCard/SettingsCard.xaml" />
             </ResourceDictionary.MergedDictionaries>
 

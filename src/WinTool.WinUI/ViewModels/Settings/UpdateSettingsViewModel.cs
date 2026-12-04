@@ -134,17 +134,7 @@ public partial class UpdateSettingsViewModel : ObservableObject, IDisposable
         _downloadCts?.Cancel();
     }
 
-    private void OnBackgroundCheckStateChanged(UpdateStateInfo state)
-    {
-        if (App.Dispatcher.HasThreadAccess)
-        {
-            ApplyUpdateState(state);
-        }
-        else
-        {
-            App.Dispatcher.TryEnqueue(() => ApplyUpdateState(state));
-        }
-    }
+    private void OnBackgroundCheckStateChanged(UpdateStateInfo state) => App.Dispatcher.TryEnqueue(() => ApplyUpdateState(state));
 
     private void ApplyUpdateState(UpdateStateInfo state)
     {

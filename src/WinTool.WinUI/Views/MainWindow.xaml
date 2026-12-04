@@ -18,7 +18,6 @@
             </TitleBar.IconSource>
         </TitleBar>
 
-        <!-- TODO add navigation view -->
         <NavigationView x:Name="Tabs"
                         IsBackButtonVisible="Collapsed"
                         IsPaneToggleButtonVisible="False"

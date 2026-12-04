@@ -23,7 +23,6 @@ public partial class RunWithArgsWindow : Window
 
         InitializeComponent();
 
-        // TODO use ex
         ExtendsContentIntoTitleBar = true;
 
         if (App.MainWindow?.Content is FrameworkElement root)

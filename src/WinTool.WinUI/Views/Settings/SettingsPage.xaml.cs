@@ -5,12 +5,11 @@ using WinTool.WinUI.ViewModels.Settings;
 
 namespace WinTool.WinUI.Views.Settings;
 
-// TODO rename to SettingsPage
-public partial class SettingsView : Page
+public partial class SettingsPage : Page
 {
     public SettingsViewModel ViewModel { get; private set; } = null!;
 
-    public SettingsView()
+    public SettingsPage()
     {
         InitializeComponent();
     }

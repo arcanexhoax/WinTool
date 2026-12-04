@@ -4,11 +4,11 @@ using WinTool.WinUI.ViewModels.Shortcuts;
 
 namespace WinTool.WinUI.Views.Shortcuts;
 
-public partial class ShortcutsView : Page
+public partial class ShortcutsPage : Page
 {
     public ShortcutsViewModel ViewModel { get; private set; } = null!;
 
-    public ShortcutsView()
+    public ShortcutsPage()
     {
         InitializeComponent();
     }

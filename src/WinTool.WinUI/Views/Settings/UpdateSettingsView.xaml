@@ -18,8 +18,7 @@
               ColumnSpacing="20">
             <TextBlock Text="{x:Bind p:Resources.CheckForUpdatesDescription}"
                        TextWrapping="Wrap"
-                       Visibility="{x:Bind GetVisibility(ViewModel.UpdateState, models:UpdateState.NotChecked), Mode=OneWay}"
-                       VerticalAlignment="Center" />
+                       Visibility="{x:Bind GetVisibility(ViewModel.UpdateState, models:UpdateState.NotChecked), Mode=OneWay}" />
             
             <StackPanel Visibility="{x:Bind GetVisibility(ViewModel.UpdateState, models:UpdateState.Checking), Mode=OneWay}"
                         Spacing="8">
@@ -30,11 +29,9 @@
             
             <TextBlock Text="{x:Bind p:Resources.LatestVersionInstalled}"
                        Visibility="{x:Bind GetVisibility(ViewModel.UpdateState, models:UpdateState.UpToDate), Mode=OneWay}"
-                       TextWrapping="Wrap"
-                       VerticalAlignment="Center" />
+                       TextWrapping="Wrap" />
 
             <TextBlock Visibility="{x:Bind GetVisibility(ViewModel.UpdateState, models:UpdateState.Available), Mode=OneWay}"
-                       VerticalAlignment="Center"
                        TextWrapping="Wrap">
                 <Run Text="{x:Bind p:Resources.NewVersionAvailable}" />
                 <Run Text="{x:Bind ViewModel.AvailableVersion, Mode=OneWay}" />
@@ -63,8 +60,7 @@
             <TextBlock Text="{x:Bind ViewModel.UpdateErrorMessage, Mode=OneWay}"
                        Visibility="{x:Bind GetVisibility(ViewModel.UpdateState, models:UpdateState.Error), Mode=OneWay}"
                        Foreground="{ThemeResource SystemFillColorCriticalBrush}"
-                       TextWrapping="Wrap"
-                       VerticalAlignment="Center" />
+                       TextWrapping="Wrap" />
             
             <Button Content="{x:Bind p:Resources.CheckForUpdates}"
                     Command="{x:Bind ViewModel.CheckForUpdatesCommand}"

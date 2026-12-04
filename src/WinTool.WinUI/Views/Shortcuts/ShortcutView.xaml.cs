@@ -24,8 +24,4 @@ public partial class ShortcutView : UserControl
     private Visibility GetShortcutVisibility(Shortcut? shortcut) => shortcut is not null ? Visibility.Visible : Visibility.Collapsed;
 
     private Visibility GetNotSpecifiedVisibility(Shortcut? shortcut) => shortcut is null ? Visibility.Visible : Visibility.Collapsed;
-
-    private void OnPointerEntered(object sender, PointerRoutedEventArgs e) => EditButton.Visibility = Visibility.Visible;
-
-    private void OnPointerExited(object sender, PointerRoutedEventArgs e) => EditButton.Visibility = Visibility.Collapsed;
 }

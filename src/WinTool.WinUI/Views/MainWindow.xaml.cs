@@ -66,8 +66,8 @@ public partial class MainWindow : Window
     {
         Tabs.SelectedItem = SettingsTab;
 
-        if (TabContent.Content is SettingsView settingsView)
-            settingsView.OpenAbout();
+        if (TabContent.Content is SettingsPage settingsPage)
+            settingsPage.OpenAbout();
     }
 
     private void OnTabSelected(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
@@ -77,9 +77,9 @@ public partial class MainWindow : Window
 
         var (pageType, vm) = item.Name switch
         {
-            "ShortcutsTab" => (typeof(ShortcutsView), _shortcutsViewModel),
-            "FeaturesTab" => (typeof(FeaturesView), _featuresViewModel),
-            "SettingsTab" => (typeof(SettingsView), _settingsViewModel),
+            "ShortcutsTab" => (typeof(ShortcutsPage), _shortcutsViewModel),
+            "FeaturesTab" => (typeof(FeaturesPage), _featuresViewModel),
+            "SettingsTab" => (typeof(SettingsPage), _settingsViewModel),
             _ => (typeof(Page), (ObservableObject?)null)
         };
 
