@@ -1,6 +1,5 @@
 using Microsoft.Extensions.Options;
 using System;
-using WinTool.ViewModels.Settings;
 
 namespace WinTool.Options;
 

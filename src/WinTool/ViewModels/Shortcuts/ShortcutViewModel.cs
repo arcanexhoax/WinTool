@@ -1,32 +1,30 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using GlobalKeyInterceptor;
-using System.Windows;
+using System.Threading.Tasks;
 using WinTool.Models;
 using WinTool.Properties;
 using WinTool.Services;
-using WinTool.Views.Shortcuts;
 
 namespace WinTool.ViewModels.Shortcuts;
 
-public partial class ShortcutViewModel(ShortcutsService shortcutsService, ShortcutCommand shortcutCommand, ViewFactory viewFactory) : ObservableObject
+public partial class ShortcutViewModel(ShortcutsService shortcutsService, ShortcutCommand shortcutCommand, DialogService dialogService) : ObservableObject
 {
     private readonly string _id = shortcutCommand.Id;
     private readonly ShortcutsService _shortcutsService = shortcutsService;
-    private readonly ViewFactory _viewFactory = viewFactory;
+    private readonly DialogService _dialogService = dialogService;
 
     [ObservableProperty]
     public partial Shortcut? Shortcut { get; set; } = shortcutCommand.Shortcut;
 
-    public string Icon { get; } = (string)Application.Current.FindResource($"Icon.{shortcutCommand.Id}");
+    public string Icon { get; } = $"Icon.{shortcutCommand.Id}";
 
     public string Description { get; } = Resources.ResourceManager.GetString(shortcutCommand.Id)!;
 
     [RelayCommand]
-    private void EditShortcut()
+    private async Task EditShortcutAsync()
     {
         var input = new EditShortcutInput(Shortcut, _id);
-        var result = _viewFactory.ShowDialog<EditShortcutView, EditShortcutInput, Shortcut>(input);
+        var result = await _dialogService.EditShortcutAsync(input);
 
         if (result is not { Success: true, Data: { } newShortcut } || Shortcut == newShortcut)
             return;

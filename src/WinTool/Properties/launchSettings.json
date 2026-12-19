@@ -1,8 +1,7 @@
 {
-  "profiles": {
-    "WinTool": {
-      "commandName": "Project",
-      "commandLineArgs": "1/background"
+    "profiles": {
+        "WinTool": {
+            "commandName": "Project"
+        }
     }
-  }
 }

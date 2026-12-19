@@ -1,5 +1,3 @@
-using WinTool.ViewModels.Settings;
-
 namespace WinTool.Options;
 
 public class SettingsOptions
@@ -15,4 +13,18 @@ public class SettingsOptions
 public class NotificationOptions
 {
     public bool NewVersions { get; set; } = true;
+}
+
+public enum AppTheme
+{
+    System,
+    Light,
+    Dark
+}
+
+public enum AnimationMode
+{
+    Auto,
+    On,
+    Off
 }

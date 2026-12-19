@@ -1,4 +1,4 @@
-﻿namespace WinTool.Options;
+namespace WinTool.Options;
 
 public class FeaturesOptions
 {

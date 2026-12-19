@@ -5,9 +5,7 @@ using System.Diagnostics;
 using System.Security.Principal;
 using System.Text;
 using System.Threading;
-using System.Windows;
 using WinTool.Extensions;
-using WinTool.Properties;
 
 namespace WinTool.Services;
 
@@ -37,7 +35,6 @@ public class ProcessHelper
         catch (UnauthorizedAccessException ex) when (IsAdmin)
         {
             _logger.LogError(ex, "Already running as admin but got an unauthorized access error");
-            MessageBox.ShowError(string.Format(Resources.AlreadyRunnningAsAdminError, ex.Message));
         }
         catch (UnauthorizedAccessException)
         {
@@ -51,12 +48,11 @@ public class ProcessHelper
         {
             Mutex.Release();
             Start(Environment.ProcessPath!, args, true);
-            App.Current.Dispatcher.Invoke(App.Current.Shutdown);
+            App.Shutdown();
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to start process with UAC");
-            MessageBox.ShowError(string.Format(Resources.RunAsAdminError, ex.Message));
         }
     }
 

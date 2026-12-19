@@ -22,9 +22,9 @@ public partial class EditShortcutViewModel : ObservableObject, IDialogViewModel<
     {
         get; set
         {
-            if (value is { State: KeyState.Up } || !SetProperty(ref field, value))
+            if (!SetProperty(ref field, value))
                 return;
-            
+
             IsErrorShown = false;
             SaveCommand.NotifyCanExecuteChanged();
         }
@@ -54,6 +54,8 @@ public partial class EditShortcutViewModel : ObservableObject, IDialogViewModel<
         _onResult = onResult;
         _shortcutContext.IsEditing = true;
 
+        IsErrorShown = false;
+        ErrorText = null;
         Shortcut = input.Shortcut;
     }
 

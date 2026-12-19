@@ -1,4 +1,3 @@
-using GlobalKeyInterceptor;
 using Microsoft.Extensions.Options;
 using WinTool.Models;
 using WinTool.Options;
@@ -91,9 +90,9 @@ public class EditShortcutViewModelTests
             shortcutContext ?? new ShortcutContext());
     }
 
-    private static Shortcut ParseShortcut(string text, KeyState state = KeyState.Down)
+    private static Shortcut ParseShortcut(string text)
     {
-        return Shortcut.Parse(text, state);
+        return Shortcut.Parse(text);
     }
 
     private sealed class StaticOptionsMonitor<T>(T currentValue) : IOptionsMonitor<T>

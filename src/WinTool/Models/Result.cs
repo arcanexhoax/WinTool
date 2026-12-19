@@ -1,4 +1,4 @@
-﻿namespace WinTool.Models;
+namespace WinTool.Models;
 
 public record Result(bool Success, string? Message = null);
 

@@ -1,4 +1,4 @@
-﻿namespace WinTool.CommandLine;
+namespace WinTool.CommandLine;
 
 public class ShutdownOnEndedParameter : ICommandLineParameter
 {

@@ -1,52 +1,59 @@
 using GlobalKeyInterceptor;
-using GlobalKeyInterceptor.Utils;
-using System.Windows;
-using System.Windows.Interop;
+using Microsoft.UI.Xaml.Controls;
+using System;
+using WinRT.Interop;
 using WinTool.Models;
 using WinTool.Native;
 using WinTool.ViewModels.Shortcuts;
 
 namespace WinTool.Views.Shortcuts;
 
-public partial class EditShortcutView : ContentDialogView<EditShortcutInput, Shortcut>
+public partial class EditShortcutView : ContentDialog
 {
-    private readonly IKeyInterceptor _keyInterceptor;
+    private readonly IInputInterceptor _inputInterceptor;
 
     private nint _windowHandle;
 
-    public EditShortcutView(EditShortcutViewModel vm, IKeyInterceptor keyInterceptor)
+    public EditShortcutViewModel ViewModel { get; }
+
+    public EditShortcutView(EditShortcutViewModel vm, IInputInterceptor inputInterceptor)
     {
-        DataContext = vm;
+        ViewModel = vm;
+        _inputInterceptor = inputInterceptor;
+
         InitializeComponent();
 
-        _keyInterceptor = keyInterceptor;
-
-        Loaded += OnLoaded;
-        Unloaded += OnUnloaded;
+        Opened += OnOpened;
+        Closed += OnClosed;
     }
 
-    private void OnLoaded(object sender, RoutedEventArgs e)
+    private void OnOpened(ContentDialog sender, ContentDialogOpenedEventArgs args)
     {
-        var window = Window.GetWindow(this);
-        _windowHandle = window is null ? nint.Zero : new WindowInteropHelper(window).Handle;
+        _windowHandle = App.MainWindow is { } window ? WindowNative.GetWindowHandle(window) : nint.Zero;
 
-        _keyInterceptor.ShortcutPressed += OnShortcutPressed;
+        ViewModel.SaveCommand.CanExecuteChanged += OnSaveCanExecuteChanged;
+        OnSaveCanExecuteChanged(this, EventArgs.Empty);
+
+        _inputInterceptor.KeyChanged += OnKeyChanged;
     }
 
-    private void OnUnloaded(object sender, RoutedEventArgs e)
+    private void OnClosed(ContentDialog sender, ContentDialogClosedEventArgs args)
     {
-        _keyInterceptor.ShortcutPressed -= OnShortcutPressed;
+        _inputInterceptor.KeyChanged -= OnKeyChanged;
+        ViewModel.SaveCommand.CanExecuteChanged -= OnSaveCanExecuteChanged;
         _windowHandle = nint.Zero;
     }
 
-    private void OnShortcutPressed(object? sender, ShortcutPressedEventArgs e)
+    private void OnSaveCanExecuteChanged(object? sender, EventArgs e) => IsPrimaryButtonEnabled = ViewModel.SaveCommand.CanExecute(null);
+
+    private void OnKeyChanged(object? sender, KeyChangedEventArgs e)
     {
         if (_windowHandle != nint.Zero && _windowHandle == NativeMethods.GetForegroundWindow())
         {
-            if (!e.Shortcut.Key.IsModifier)
-                e.IsHandled = true;
+            e.IsHandled = true;
 
-            (DataContext as EditShortcutViewModel)!.Shortcut = e.Shortcut;
+            if (e.State == ButtonState.Down)
+                DispatcherQueue.TryEnqueue(() => ViewModel.Shortcut = new Shortcut(e.Key, e.Modifier));
         }
     }
 }

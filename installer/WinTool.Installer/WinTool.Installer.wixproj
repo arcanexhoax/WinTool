@@ -1,4 +1,4 @@
-﻿<Project Sdk="WixToolset.Sdk/7.0.0">
+<Project Sdk="WixToolset.Sdk/7.0.0">
     <PropertyGroup>
         <InstallerPlatform>x64</InstallerPlatform>
         <OutputName>WinTool-$(WinToolVersion)</OutputName>
@@ -11,6 +11,8 @@
         <LicenseRtf>$(MSBuildThisFileDirectory)obj\$(Configuration)\License.rtf</LicenseRtf>
         <CoreCompileDependsOn>$(CoreCompileDependsOn);PublishWinToolForInstaller;PublishWinToolUpdaterForInstaller</CoreCompileDependsOn>
         <AcceptEula>wix7</AcceptEula>
+        <!-- Windows App SDK binaries contain language lists and MUI language IDs that ICE03 rejects. -->
+        <SuppressIces>$(SuppressIces);ICE03</SuppressIces>
         <DefineConstants>$(DefineConstants);ProductVersion=$(WinToolVersion);WinToolProjectDir=$(WinToolProjectDir);WinToolPublishDir=$(WinToolPublishDir);WinToolUpdaterPublishDir=$(WinToolUpdaterPublishDir);LicenseRtf=$(LicenseRtf)</DefineConstants>
     </PropertyGroup>
 
@@ -20,15 +22,17 @@
     </ItemGroup>
 
     <Target Name="PublishWinToolForInstaller">
+        <RemoveDir Directories="$(WinToolPublishDir)" />
+
         <MSBuild Projects="$(WinToolProject)"
                  Targets="Restore"
                  BuildInParallel="false"
-                 Properties="Configuration=$(Configuration);RuntimeIdentifier=win-x64;SelfContained=false;PublishSingleFile=true;IncludeNativeLibrariesForSelfExtract=true;DebugType=None;DebugSymbols=false;PublishDir=$(WinToolPublishDir)" />
+                 Properties="Configuration=$(Configuration);RuntimeIdentifier=win-x64;SelfContained=false;WindowsAppSDKSelfContained=true;PublishSingleFile=false;DebugType=None;DebugSymbols=false;PublishDir=$(WinToolPublishDir)" />
 
         <MSBuild Projects="$(WinToolProject)"
                  Targets="Publish"
                  BuildInParallel="false"
-                 Properties="Configuration=$(Configuration);RuntimeIdentifier=win-x64;SelfContained=false;PublishSingleFile=true;IncludeNativeLibrariesForSelfExtract=true;DebugType=None;DebugSymbols=false;PublishDir=$(WinToolPublishDir)" />
+                 Properties="Configuration=$(Configuration);RuntimeIdentifier=win-x64;SelfContained=false;WindowsAppSDKSelfContained=true;PublishSingleFile=false;DebugType=None;DebugSymbols=false;PublishDir=$(WinToolPublishDir)" />
     </Target>
 
     <Target Name="PublishWinToolUpdaterForInstaller">
