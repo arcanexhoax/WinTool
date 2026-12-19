@@ -16,6 +16,7 @@
                             IsTabStop="{TemplateBinding IsClickable}"
                             MinWidth="0"
                             MinHeight="0"
+                            Margin="-7"
                             Padding="6"
                             HorizontalContentAlignment="Stretch"
                             VerticalContentAlignment="Stretch">

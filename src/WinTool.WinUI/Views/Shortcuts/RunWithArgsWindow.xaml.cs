@@ -1,9 +1,6 @@
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
-using Microsoft.UI.Xaml.Media;
 using System;
 using System.IO;
 using Windows.Graphics;
@@ -24,6 +21,7 @@ public partial class RunWithArgsWindow : Window
         InitializeComponent();
 
         ExtendsContentIntoTitleBar = true;
+        SetTitleBar(AppTitleBar);
 
         if (App.MainWindow?.Content is FrameworkElement root)
             ((FrameworkElement)Content).RequestedTheme = root.ActualTheme;
@@ -42,21 +40,6 @@ public partial class RunWithArgsWindow : Window
         AppWindow.Move(new PointInt32(
             workArea.X + ((workArea.Width - AppWindow.Size.Width) / 2), 
             workArea.Y + ((workArea.Height - AppWindow.Size.Height) / 2)));
-    }
-
-    private void OnPointerPressed(object sender, PointerRoutedEventArgs e)
-    {
-        if (!e.GetCurrentPoint((UIElement)sender).Properties.IsLeftButtonPressed)
-            return;
-
-        for (var element = e.OriginalSource as DependencyObject; element is not null; element = VisualTreeHelper.GetParent(element))
-        {
-            if (element is TextBox or ButtonBase)
-                return;
-        }
-
-        e.Handled = true;
-        NativeMethods.DragMove(WindowNative.GetWindowHandle(this));
     }
 
     private void OnArgsLoaded(object sender, RoutedEventArgs e)

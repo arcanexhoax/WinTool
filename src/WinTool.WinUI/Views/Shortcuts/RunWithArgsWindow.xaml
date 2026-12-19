@@ -5,7 +5,6 @@
         xmlns:sys="using:System"
         Title="{x:Bind sys:String.Format(p:Resources.RunFormat, ViewModel.FileName), Mode=OneWay}">
     <Grid Background="{ThemeResource ApplicationPageBackgroundThemeBrush}"
-          PointerPressed="OnPointerPressed"
           RowDefinitions="*,80">
         <Grid.KeyboardAccelerators>
             <KeyboardAccelerator Key="Enter"
@@ -17,7 +16,8 @@
         <Grid Background="{ThemeResource LayerFillColorDefaultBrush}"
               RowDefinitions="Auto,*,Auto"
               Padding="26">
-            <TextBlock Text="{x:Bind sys:String.Format(p:Resources.RunFormat, ViewModel.FileName), Mode=OneWay}"
+            <TextBlock x:Name="AppTitleBar"
+                       Text="{x:Bind sys:String.Format(p:Resources.RunFormat, ViewModel.FileName), Mode=OneWay}"
                        ToolTipService.ToolTip="{x:Bind ViewModel.FullFilePath, Mode=OneWay}"
                        FontSize="20"
                        FontWeight="SemiBold"

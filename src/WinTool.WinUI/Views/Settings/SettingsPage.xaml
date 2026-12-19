@@ -119,7 +119,8 @@
                                            Header="{x:Bind p:Resources.WinTool}"
                                            Description="{x:Bind p:Resources.AboutDescription}">
                         <ctrl:SettingsExpander.Items>
-                            <settings:UpdateSettingsView ViewModel="{x:Bind ViewModel.UpdateViewModel}" />
+                            <settings:UpdateSettingsView ViewModel="{x:Bind ViewModel.UpdateViewModel}"
+                                                         Style="{x:Null}" />
                             <ctrl:SettingsCard Header="{x:Bind p:Resources.GitHubDescription}"
                                                ActionIcon="{ctk:FontIcon Glyph={StaticResource Icon.Open}}"
                                                Command="{x:Bind ViewModel.OpenGitHubCommand}"
