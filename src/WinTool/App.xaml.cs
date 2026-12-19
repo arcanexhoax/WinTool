@@ -171,10 +171,7 @@ public partial class App : Application
     private bool RunAsAdminIfNeeded(ProcessHelper processHelper, SettingsOptions settings, CommandLineParameters clp)
     {
         if (settings.AlwaysRunAsAdmin && !processHelper.IsAdmin)
-        {
-            processHelper.RestartAsAdmin(clp.ToString());
-            return true;
-        }
+            return processHelper.RestartAsAdmin(clp.ToString());
 
         return false;
     }

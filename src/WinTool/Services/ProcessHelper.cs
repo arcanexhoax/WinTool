@@ -42,17 +42,28 @@ public class ProcessHelper
         }
     }
 
-    public void RestartAsAdmin(string? args = null)
+    public bool RestartAsAdmin(string? args = null)
     {
         try
         {
             Mutex.Release();
             Start(Environment.ProcessPath!, args, true);
             App.Shutdown();
+
+            return true;
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to start process with UAC");
+
+            if (!Mutex.TryAttachAsFirstInstance())
+            {
+                // Another instance started while elevation was pending.
+                App.Shutdown();
+                return true;
+            }
+
+            return false;
         }
     }
 

@@ -16,9 +16,15 @@
                            FontSize="14"
                            VerticalAlignment="Center" />
 
-            <TextBlock Text="{x:Bind p:Resources.NotSpecified}"
-                       Foreground="{ThemeResource SystemFillColorCautionBrush}"
-                       Visibility="{x:Bind GetNotSpecifiedVisibility(ViewModel.Shortcut), Mode=OneWay}" />
+            <Button Command="{x:Bind ViewModel.EditShortcutCommand}"
+                    Background="Transparent"
+                    BorderBrush="Transparent"
+                    Visibility="{x:Bind GetNotSpecifiedVisibility(ViewModel.Shortcut), Mode=OneWay}"
+                    Margin="-7"
+                    Padding="6">
+                <TextBlock Text="{x:Bind p:Resources.NotSpecified}"
+                           Foreground="{ThemeResource SystemFillColorCautionBrush}" />
+            </Button>
         </StackPanel>
     </ctkc:SettingsCard>
 </UserControl>

@@ -1,4 +1,5 @@
 using GlobalKeyInterceptor;
+using GlobalKeyInterceptor.Utils;
 using Microsoft.UI.Xaml.Controls;
 using System;
 using WinRT.Interop;
@@ -50,7 +51,7 @@ public partial class EditShortcutView : ContentDialog
     {
         if (_windowHandle != nint.Zero && _windowHandle == NativeMethods.GetForegroundWindow())
         {
-            e.IsHandled = true;
+            e.IsHandled = e.State != ButtonState.Up || !e.Key.IsModifier() || !KeyUtils.IsKeyPressed(e.Key);
 
             if (e.State == ButtonState.Down)
                 DispatcherQueue.TryEnqueue(() => ViewModel.Shortcut = new Shortcut(e.Key, e.Modifier));
