@@ -1,18 +1,20 @@
-#pragma warning disable WPF0001
+using CommunityToolkit.Mvvm.Input;
 using GlobalKeyInterceptor;
-using Hardcodet.Wpf.TaskbarNotification;
+using H.NotifyIcon;
+using H.NotifyIcon.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using Microsoft.Win32;
+using Microsoft.UI.Dispatching;
+using Microsoft.UI.Windowing;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
 using System;
 using System.Globalization;
+using System.IO;
 using System.Net.Http;
 using System.Threading;
-using System.Windows;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
 using WinTool.CommandLine;
 using WinTool.Extensions;
 using WinTool.Models;
@@ -25,7 +27,6 @@ using WinTool.ViewModels.Settings;
 using WinTool.ViewModels.Shortcuts;
 using WinTool.Views;
 using WinTool.Views.Features;
-using WinTool.Views.Settings;
 using WinTool.Views.Shortcuts;
 
 namespace WinTool;
@@ -35,21 +36,29 @@ public partial class App : Application
     private readonly IHost _app;
     private readonly ILogger _logger;
 
+    private static Action s_shutdown = null!;
+
     private bool _isUpdateAvailable;
+    private bool _isShuttingDown;
     private string? _currentLanguage;
     private AppTheme _currentTheme;
     private InputPopupWindow? _inputPopupWindow;
-    private MainWindow? _mainWindow;
     private TaskbarIcon? _trayIcon;
     private UpdateService? _updateService;
+    private TaskbarOverlay? _taskbarOverlay;
     private IOptionsMonitor<SettingsOptions>? _settingsOptions;
 
-    public static CultureInfo SystemUICulture { get; } = Thread.CurrentThread.CurrentUICulture;
+    public static MainWindow? MainWindow { get; private set; }
+    public static CultureInfo SystemUICulture { get; } = CultureInfo.CurrentUICulture;
     public static CultureInfo SystemCulture { get; } = Thread.CurrentThread.CurrentCulture;
+    public static DispatcherQueue Dispatcher { get; private set; } = null!;
 
     public App()
     {
-        CheckForSecondInstance();
+        InitializeComponent();
+
+        Dispatcher = DispatcherQueue.GetForCurrentThread();
+        s_shutdown = ShutdownAsync;
 
         var builder = Host.CreateApplicationBuilder();
 
@@ -62,10 +71,7 @@ public partial class App : Application
         builder.Services.Configure<UpdateOptions>(builder.Configuration.GetSection(nameof(UpdateOptions)));
 
         builder.Services.AddTransient<MainWindow>();
-        builder.Services.AddTransient<ShortcutsView>();
         builder.Services.AddTransient<EditShortcutView>();
-        builder.Services.AddTransient<FeaturesView>();
-        builder.Services.AddTransient<SettingsView>();
         builder.Services.AddTransient<RunWithArgsWindow>();
         builder.Services.AddTransient<InputPopupWindow>();
         builder.Services.AddTransient<MainViewModel>();
@@ -73,8 +79,10 @@ public partial class App : Application
         builder.Services.AddTransient<ShortcutsViewModel>();
         builder.Services.AddTransient<FeaturesViewModel>();
         builder.Services.AddTransient<SettingsViewModel>();
+        builder.Services.AddTransient<UpdateSettingsViewModel>();
         builder.Services.AddTransient<RunWithArgsViewModel>();
         builder.Services.AddTransient<EditShortcutViewModel>();
+        builder.Services.AddTransient<TaskbarOverlay>();
         builder.Services.AddSingleton<ShellCommandHandler>();
         builder.Services.AddSingleton<Shell>();
         builder.Services.AddSingleton<KeyboardLayoutManager>();
@@ -83,11 +91,11 @@ public partial class App : Application
         builder.Services.AddSingleton<UpdateService>();
         builder.Services.AddSingleton<HttpClient>();
         builder.Services.AddSingleton<ProcessHelper>();
-        builder.Services.AddSingleton<ViewFactory>();
+        builder.Services.AddSingleton<DialogService>();
         builder.Services.AddSingleton<ShortcutContext>();
         builder.Services.AddSingleton<AppState>();
         builder.Services.AddSingleton<RunWithArgsDialogState>();
-        builder.Services.AddSingleton<IKeyInterceptor>(new KeyInterceptor());
+        builder.Services.AddSingleton<IInputInterceptor, InputInterceptor>();
         builder.Services.AddSingleton<WritableOptions<SettingsOptions>>();
         builder.Services.AddSingleton<WritableOptions<FeaturesOptions>>();
         builder.Services.AddSingleton<WritableOptions<ShortcutsOptions>>();
@@ -103,12 +111,15 @@ public partial class App : Application
         _logger = _app.Services.GetRequiredService<ILogger<App>>();
     }
 
-    protected override async void OnStartup(StartupEventArgs e)
+    protected override async void OnLaunched(LaunchActivatedEventArgs args)
     {
-        await _app.StartAsync();
-        _logger.LogInformation("Application started with arguments: {Arguments}", string.Join(' ', e.Args));
+        if (CheckForSecondInstance())
+            return;
 
-        var clp = CommandLineParameters.Parse(e.Args);
+        await _app.StartAsync();
+        _logger.LogInformation("Application started with arguments: {Arguments}", args.Arguments);
+
+        var clp = CommandLineParameters.Parse(Environment.GetCommandLineArgs()[1..]);
 
         _settingsOptions = _app.Services.GetRequiredService<IOptionsMonitor<SettingsOptions>>();
         _settingsOptions.OnChange(OnSettingsChanged);
@@ -117,15 +128,20 @@ public partial class App : Application
         var processHelper = _app.Services.GetRequiredService<ProcessHelper>();
 
         ApplyLanguage(settings.Language);
-        ApplyTheme(settings.AppTheme);
-        RunAsAdminIfNeeded(processHelper, settings, clp);
+
+        if (RunAsAdminIfNeeded(processHelper, settings, clp))
+            return;
+
+        var interceptor = _app.Services.GetRequiredService<IInputInterceptor>();
+        interceptor.Start(InputDevice.Keyboard);
 
         // activate the popup window
         _inputPopupWindow = _app.Services.GetRequiredService<InputPopupWindow>();
-        _mainWindow = _app.Services.GetRequiredService<MainWindow>();
+        MainWindow = _app.Services.GetRequiredService<MainWindow>();
+        _taskbarOverlay = _app.Services.GetRequiredService<TaskbarOverlay>();
 
-        _trayIcon = (TaskbarIcon)FindResource("TrayIcon");
-        _trayIcon.Visibility = Visibility.Visible;
+        ApplyTheme(settings.AppTheme);
+        InitializeTrayIcon();
 
         _updateService = _app.Services.GetRequiredService<UpdateService>();
         _updateService.UpdateChecked += OnUpdateChecked;
@@ -133,27 +149,31 @@ public partial class App : Application
         ApplyUpdateAvailability(_updateService.CurrentBackgroundCheckState.State == UpdateState.Available);
 
         if (clp.BackgroundParameter is null)
-            _mainWindow.Show();
+            OpenMainWindow();
 
         var shellCommandHandler = _app.Services.GetRequiredService<ShellCommandHandler>();
         HandleOperations(shellCommandHandler, clp);
 
         if (clp.ShutdownOnEndedParameter is not null)
-            App.Current.Shutdown();
-
-        base.OnStartup(e);
+            Shutdown();
     }
 
-    private void CheckForSecondInstance()
+    private bool CheckForSecondInstance()
     {
-        if (!Mutex.TryAttachAsFirstInstance() && NativeMethods.ShowWindow("WinTool"))
-            App.Current.Shutdown();
+        if (Mutex.TryAttachAsFirstInstance())
+            return false;
+
+        NativeMethods.ShowWindow("WinTool");
+        Shutdown();
+        return true;
     }
 
-    private void RunAsAdminIfNeeded(ProcessHelper processHelper, SettingsOptions settings, CommandLineParameters clp)
+    private bool RunAsAdminIfNeeded(ProcessHelper processHelper, SettingsOptions settings, CommandLineParameters clp)
     {
         if (settings.AlwaysRunAsAdmin && !processHelper.IsAdmin)
-            processHelper.RestartAsAdmin(clp.ToString());
+            return processHelper.RestartAsAdmin(clp.ToString());
+
+        return false;
     }
 
     private void HandleOperations(ShellCommandHandler commandHandler, CommandLineParameters clp)
@@ -167,7 +187,6 @@ public partial class App : Application
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error creating file {FilePath}", filePath);
-                MessageBox.ShowError(string.Format(WinTool.Properties.Resources.FileCreationError, filePath, ex.Message));
             }
         }
     }
@@ -179,7 +198,7 @@ public partial class App : Application
             var culture = CultureInfo.GetCultureInfo(cultureName ?? SystemUICulture.Name);
             Thread.CurrentThread.CurrentUICulture = culture;
             Thread.CurrentThread.CurrentCulture = culture;
-            WinTool.Properties.Resources.Culture = culture;
+            Properties.Resources.Culture = culture;
 
             _currentLanguage = culture.TwoLetterISOLanguageName;
         }
@@ -187,7 +206,7 @@ public partial class App : Application
         {
             Thread.CurrentThread.CurrentUICulture = SystemUICulture;
             Thread.CurrentThread.CurrentCulture = SystemCulture;
-            WinTool.Properties.Resources.Culture = null;
+            Properties.Resources.Culture = null;
 
             _currentLanguage = SystemUICulture.TwoLetterISOLanguageName;
         }
@@ -195,136 +214,165 @@ public partial class App : Application
 
     private void ApplyTheme(AppTheme selectedTheme)
     {
-        var selectedThemeName = selectedTheme.ToString();
-
-        if (Current.ThemeMode.Value != selectedThemeName)
-            Current.ThemeMode = new ThemeMode(selectedThemeName);
-
-        var actualTheme = selectedTheme == AppTheme.System ? GetSystemTheme() : selectedTheme;
-
-        if (actualTheme == AppTheme.Dark)
+        var theme = selectedTheme switch
         {
-            Current.Resources["EmptyBackdropBrush"] = new SolidColorBrush(Color.FromArgb(0xFF, 0x20, 0x20, 0x20));
-            Current.Resources["AcrylicLayoutBrush"] = new SolidColorBrush(Color.FromArgb(0x99, 0x00, 0x00, 0x00));
-        }
-        else
-        {
-            Current.Resources["EmptyBackdropBrush"] = new SolidColorBrush(Color.FromArgb(0xFF, 0xF0, 0xF0, 0xF0));
-            Current.Resources["AcrylicLayoutBrush"] = new SolidColorBrush(Color.FromArgb(0x99, 0xFF, 0xFF, 0xFF));
-        }
+            AppTheme.Light => ElementTheme.Light,
+            AppTheme.Dark => ElementTheme.Dark,
+            _ => ElementTheme.Default
+        };
 
+        if (MainWindow?.Content is FrameworkElement root)
+            root.RequestedTheme = theme;
+        if (_inputPopupWindow?.Content is FrameworkElement popupRoot)
+            popupRoot.RequestedTheme = theme;
+
+        _trayIcon?.RequestedTheme = theme;
         _currentTheme = selectedTheme;
+    }
+
+    private void InitializeTrayIcon()
+    {
+        _trayIcon = (TaskbarIcon)Resources["TrayIcon"];
+        _trayIcon.ContextMenuMode = ContextMenuMode.SecondWindow;
+        _trayIcon.LeftClickCommand = new RelayCommand(OpenMainWindow);
+        _trayIcon.TrayIcon.MessageWindow.MouseEventReceived += OnUpdateNotificationClicked;
+
+        var menu = (MenuFlyout)_trayIcon.ContextFlyout;
+        ((MenuFlyoutItem)menu.Items[0]).Command = new RelayCommand(OpenMainWindow);
+        ((MenuFlyoutItem)menu.Items[2]).Command = new RelayCommand(Shutdown);
+
+        UpdateTrayIconLocalization();
+        ApplyTheme(_currentTheme);
+        ApplyUpdateAvailability(_isUpdateAvailable);
+
+        _trayIcon.Visibility = Visibility.Visible;
+        _trayIcon.ForceCreate(enablesEfficiencyMode: false);
+    }
+
+    private void UpdateTrayIconLocalization()
+    {
+        if (_trayIcon is null)
+            return;
+
+        _trayIcon.ToolTipText = Properties.Resources.TrayToolTip;
+
+        var menu = (MenuFlyout)_trayIcon.ContextFlyout;
+        ((MenuFlyoutItem)menu.Items[0]).Text = Properties.Resources.Open;
+        ((MenuFlyoutItem)menu.Items[2]).Text = Properties.Resources.Close;
     }
 
     private void ApplyUpdateAvailability(bool isUpdateAvailable)
     {
         _isUpdateAvailable = isUpdateAvailable;
-        _mainWindow?.SetUpdateOverlay(isUpdateAvailable);
+        _taskbarOverlay?.SetUpdateAvailable(isUpdateAvailable);
 
         if (_trayIcon is null)
             return;
 
         var iconName = isUpdateAvailable ? "update.ico" : "icon.ico";
-        _trayIcon.IconSource = new BitmapImage(new Uri($"pack://application:,,,/Resources/{iconName}"));
-    }
-
-    private AppTheme GetSystemTheme()
-    {
-        const string keyPath = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
-        using var key = Registry.CurrentUser.OpenSubKey(keyPath);
-
-        if (key == null)
-            return AppTheme.Light;
-
-        var value = key.GetValue("AppsUseLightTheme");
-        return value is int i && i == 0 ? AppTheme.Dark : AppTheme.Light;
+        _trayIcon.Icon = new System.Drawing.Icon(Path.Combine(AppContext.BaseDirectory, "Resources", iconName));
     }
 
     private void OpenMainWindow()
     {
         _app.Services.GetRequiredService<AppState>().IsBackgroundMode = false;
 
-        if (_mainWindow is null)
+        if (MainWindow is null)
             return;
 
-        if (!_mainWindow.IsVisible)
-            _mainWindow.Show();
+        if (!MainWindow.AppWindow.IsVisible)
+            MainWindow.AppWindow.Show();
 
-        if (_mainWindow.WindowState == WindowState.Minimized)
-            _mainWindow.WindowState = WindowState.Normal;
+        if (MainWindow.AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized } presenter)
+            presenter.Restore();
 
-        _mainWindow.Activate();
+        MainWindow.Activate();
     }
 
     private void RecreateMainWindow()
     {
-        var wasVisible = _mainWindow?.IsVisible == true;
-        _mainWindow?.ForceClose();
-        _mainWindow = _app.Services.GetRequiredService<MainWindow>();
+        var wasVisible = MainWindow?.AppWindow.IsVisible == true;
 
+        _taskbarOverlay?.Dispose();
+        MainWindow?.ForceClose();
+
+        MainWindow = _app.Services.GetRequiredService<MainWindow>();
+        _taskbarOverlay = _app.Services.GetRequiredService<TaskbarOverlay>();
+
+        ApplyTheme(_currentTheme);
         ApplyUpdateAvailability(_isUpdateAvailable);
 
         if (wasVisible)
-            _mainWindow.Show();
-    }
-
-    private void OnTrayIconOpen(object sender, RoutedEventArgs e) => OpenMainWindow();
-
-    private void OnTrayIconClose(object sender, RoutedEventArgs e) => Current.Shutdown();
-
-    private void OnUpdateNotificationClicked(object sender, RoutedEventArgs e)
-    {
-        OpenMainWindow();
-        _mainWindow?.OpenAboutSettings();
+            OpenMainWindow();
     }
 
     private void OnNewUpdateAvailable(UpdateCheckResult result)
     {
-        Current.Dispatcher.BeginInvoke(() =>
+        Dispatcher.TryEnqueue(() =>
         {
             if (_settingsOptions?.CurrentValue.Notifications.NewVersions == false)
                 return;
 
-            _trayIcon?.ShowBalloonTip(
-                WinTool.Properties.Resources.WinTool,
-                $"{WinTool.Properties.Resources.NewVersionAvailable}: {result.LatestVersion.ToString(3)}",
-                BalloonIcon.Info);
+            _trayIcon?.ShowNotification(
+                Properties.Resources.WinTool,
+                $"{Properties.Resources.NewVersionAvailable}: {result.LatestVersion.ToString(3)}",
+                NotificationIcon.Info);
+        });
+    }
+
+    private void OnUpdateNotificationClicked(object? sender, MessageWindow.MouseEventReceivedEventArgs e)
+    {
+        if (e.MouseEvent != MouseEvent.BalloonToolTipClicked)
+            return;
+
+        Dispatcher.TryEnqueue(() =>
+        {
+            OpenMainWindow();
+            MainWindow?.OpenAboutSettings();
         });
     }
 
     private void OnUpdateChecked(UpdateCheckResult result)
     {
-        Current.Dispatcher.BeginInvoke(() => ApplyUpdateAvailability(result.IsUpdateAvailable));
+        Dispatcher.TryEnqueue(() => ApplyUpdateAvailability(result.IsUpdateAvailable));
     }
 
     private void OnSettingsChanged(SettingsOptions settings, string? _)
     {
-        Current.Dispatcher.BeginInvoke(() =>
+        Dispatcher.TryEnqueue(() =>
         {
             if (settings.AppTheme != _currentTheme)
-            {
                 ApplyTheme(settings.AppTheme);
-                _inputPopupWindow?.RefreshBackdrop();
-            }
 
             if (settings.Language != _currentLanguage)
             {
                 ApplyLanguage(settings.Language);
+                UpdateTrayIconLocalization();
                 RecreateMainWindow();
             }
         });
     }
 
-    protected override async void OnExit(ExitEventArgs e)
+    public static void Shutdown() => Dispatcher.TryEnqueue(() => s_shutdown());
+
+    private async void ShutdownAsync()
     {
+        if (_isShuttingDown)
+            return;
+
+        _isShuttingDown = true;
         _updateService?.UpdateChecked -= OnUpdateChecked;
         _updateService?.NewUpdateAvailable -= OnNewUpdateAvailable;
-        _trayIcon?.Dispose();
 
-        Mutex.Release();
-        _logger.LogInformation("Application is shutting down");
+        _taskbarOverlay?.Dispose();
+        _trayIcon?.Dispose();
+        _inputPopupWindow?.Close();
 
         await _app.StopAsync();
-        base.OnExit(e);
+        _app.Dispose();
+        Mutex.Release();
+
+        _logger.LogInformation("Application is shutting down");
+        Exit();
     }
 }

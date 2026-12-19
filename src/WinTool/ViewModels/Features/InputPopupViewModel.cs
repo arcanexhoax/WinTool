@@ -1,4 +1,5 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.WinUI;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -32,10 +33,10 @@ public partial class InputPopupViewModel : ObservableObject
         OnLayoutsListChanged(_keyboardLayoutManager.AllCultures);
     }
 
-    private void OnLayoutsListChanged(IEnumerable<CultureInfo> allLayouts)
+    private async void OnLayoutsListChanged(IEnumerable<CultureInfo> allLayouts)
     {
         var allLanguages = allLayouts.Select(layout => new LanguageViewModel(layout, GetThreeLettersNativeName(layout)));
-        App.Current.Dispatcher.Invoke(() => AllLanguages = [.. allLanguages]);
+        await App.Dispatcher.EnqueueAsync(() => AllLanguages = [.. allLanguages]);
     }
 
     private void OnLayoutChanged(CultureInfo newCulture)
@@ -45,14 +46,17 @@ public partial class InputPopupViewModel : ObservableObject
         if (caretRect == null)
             return;
 
-        CurrentLanguage = GetThreeLettersNativeName(newCulture);
-
-        foreach (var language in AllLanguages!)
+        App.Dispatcher.TryEnqueue(() =>
         {
-            language.IsSelected = language.CultureInfo.Equals(newCulture);
-        }
+            CurrentLanguage = GetThreeLettersNativeName(newCulture);
 
-        ShowPopup?.Invoke(new Point(caretRect.Value.right, caretRect.Value.bottom));
+            foreach (var language in AllLanguages!)
+            {
+                language.IsSelected = language.CultureInfo.Equals(newCulture);
+            }
+
+            ShowPopup?.Invoke(new Point(caretRect.Value.right, caretRect.Value.bottom));
+        });
     }
 
     private string GetThreeLettersNativeName(CultureInfo culture)

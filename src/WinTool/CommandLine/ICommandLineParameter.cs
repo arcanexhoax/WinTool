@@ -1,4 +1,4 @@
-﻿namespace WinTool.CommandLine;
+namespace WinTool.CommandLine;
 
 internal interface ICommandLineParameter
 {

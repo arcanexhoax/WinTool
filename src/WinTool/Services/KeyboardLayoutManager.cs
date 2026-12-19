@@ -11,16 +11,17 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
+using WinTool.Models;
 using WinTool.Native;
 using WinTool.Options;
 
 namespace WinTool.Services;
 
-public class KeyboardLayoutManager : BackgroundService
+public partial class KeyboardLayoutManager(ILogger<KeyboardLayoutManager> logger, IInputInterceptor inputInterceptor, IOptionsMonitor<FeaturesOptions> featuresOptions) : BackgroundService
 {
-    private readonly ILogger _logger;
-    private readonly IKeyInterceptor _keyInterceptor;
-    private readonly IOptionsMonitor<FeaturesOptions> _featuresOptions;
+    private readonly ILogger _logger = logger;
+    private readonly IInputInterceptor _inputInterceptor = inputInterceptor;
+    private readonly IOptionsMonitor<FeaturesOptions> _featuresOptions = featuresOptions;
 
     private int _previewLayoutIndex;
     private nint _lastLayout;
@@ -44,11 +45,11 @@ public class KeyboardLayoutManager : BackgroundService
     public event Action<CultureInfo>? LayoutChanged;
     public event Action<IEnumerable<CultureInfo>>? LayoutsListChanged;
 
-    public KeyboardLayoutManager(ILogger<KeyboardLayoutManager> logger, IKeyInterceptor keyInterceptor, IOptionsMonitor<FeaturesOptions> featuresOptions)
+    protected override Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        _logger = logger;
-        _keyInterceptor = keyInterceptor;
-        _featuresOptions = featuresOptions;
+        if (_featuresOptions.CurrentValue.EnableInputPopup)
+            Start();
+
         _featuresOptions.OnChange((o, _) =>
         {
             if (o.EnableInputPopup)
@@ -56,12 +57,6 @@ public class KeyboardLayoutManager : BackgroundService
             else
                 Stop();
         });
-    }
-
-    protected override Task ExecuteAsync(CancellationToken stoppingToken)
-    {
-        if (_featuresOptions.CurrentValue.EnableInputPopup)
-            Start();
 
         return Task.CompletedTask;
     }
@@ -76,7 +71,7 @@ public class KeyboardLayoutManager : BackgroundService
         _allLayouts = GetKeyboardLayoutsUsingWinApi();
         AllCultures = OrderKeyboardLayouts(_allLayouts);
 
-        _keyInterceptor.ShortcutPressed += OnShortcutPressed;
+        _inputInterceptor.KeyChanged += OnKeyChanged;
         _logger.LogInformation("KeyboardLayoutManager started");
     }
 
@@ -87,24 +82,21 @@ public class KeyboardLayoutManager : BackgroundService
 
         _isStarted = false;
         _checkLayoutCts?.Cancel();
-        _keyInterceptor.ShortcutPressed -= OnShortcutPressed;
+        _inputInterceptor.KeyChanged -= OnKeyChanged;
         _logger.LogInformation("KeyboardLayoutManager stopped");
     }
 
-    private async void OnShortcutPressed(object? sender, ShortcutPressedEventArgs e)
+    private async void OnKeyChanged(object? sender, KeyChangedEventArgs e)
     {
         // User can switch keyboard layout with Ctrl + Shift/Shift + Ctrl/Alt + Shift/Shift + Alt
         // But if the shortcut is Shift + Alt and it is in Up state, Windows will send Shift + Ctrl (Up)
         // So we need to track the correct shortcut and check the current layout only after that
-        if (IsLayoutSwitchModifiers(e.Shortcut) && e.Shortcut.State is KeyState.Down)
+        if (IsSwitchLayoutShortcutDown(e))
         {
-            _waitingShortcut = e.Shortcut;
+            _waitingShortcut = new Shortcut(e.Key, e.Modifier);
         }
         // It could be Shift (Down), Shift + Alt (Down), Alt + Shift (Up), Alt (Up) sequence that changes the layout
-        else if (_waitingShortcut is not null
-            && e.Shortcut.State is KeyState.Up
-            && (e.Shortcut.Key == _waitingShortcut.Key && e.Shortcut.Modifier == _waitingShortcut.Modifier
-                || AreKeyAndModifierEqual(e.Shortcut.Key, _waitingShortcut.Modifier) && AreKeyAndModifierEqual(_waitingShortcut.Key, e.Shortcut.Modifier)))
+        else if (IsSwitchLayoutShortcutUp(e))
         {
             _waitingShortcut = null;
             await CheckLayoutAsync();
@@ -114,15 +106,15 @@ public class KeyboardLayoutManager : BackgroundService
         // The layout will only change after releasing Win (not in all cases, but it's ok)
         // NOTE: Windows swallows Space key down events after the first one while Win is held,
         // but Space key up events still come through, so we use those to cycle the preview
-        else if (e.Shortcut is { Key: Key.Space, Modifier: KeyModifier.Win, State: KeyState.Down })
+        else if (e is { Key: Key.Space, Modifier: KeyModifier.Win, State: ButtonState.Down })
         {
             InitWinSpaceTracking();
         }
-        else if (e.Shortcut.Key == Key.Space && e.Shortcut.State == KeyState.Up && _waitingForWinRelease)
+        else if (e is { Key: Key.Space, State: ButtonState.Up } && _waitingForWinRelease)
         {
             AdvancePreviewLayout();
         }
-        else if (e.Shortcut.Key.IsWin && e.Shortcut.State == KeyState.Up && _waitingForWinRelease)
+        else if (e.Key.IsWin() && e.State == ButtonState.Up && _waitingForWinRelease)
         {
             _waitingForWinRelease = false;
             await CheckLayoutAsync();
@@ -149,14 +141,6 @@ public class KeyboardLayoutManager : BackgroundService
             _previewLayoutIndex = (_previewLayoutIndex + 1) % cultures.Length;
             PreviewLayoutChanged?.Invoke(cultures[_previewLayoutIndex]);
         }
-    }
-
-    private static bool IsLayoutSwitchModifiers(Shortcut shortcut)
-    {
-        return shortcut.Key.IsAlt && shortcut.Modifier is KeyModifier.Shift
-            || shortcut.Key.IsShift && shortcut.Modifier is KeyModifier.Alt
-            || shortcut.Key.IsCtrl && shortcut.Modifier is KeyModifier.Shift
-            || shortcut.Key.IsShift && shortcut.Modifier is KeyModifier.Ctrl;
     }
 
     private async Task CheckLayoutAsync()
@@ -245,7 +229,7 @@ public class KeyboardLayoutManager : BackgroundService
 
             if (data.FoundIMEWindow == consoleHwnd || !NativeMethods.IsWindow(data.FoundIMEWindow))
                 return nint.Zero;
-            
+
             var threadId = NativeMethods.GetWindowThreadProcessId(data.FoundIMEWindow, out _);
             return NativeMethods.GetKeyboardLayout(threadId);
         }
@@ -327,11 +311,33 @@ public class KeyboardLayoutManager : BackgroundService
         }
     }
 
-    private bool AreKeyAndModifierEqual(Key key, KeyModifier modifier)
+    private bool IsSwitchLayoutShortcutDown(KeyChangedEventArgs e)
     {
-        return key.IsAlt && modifier == KeyModifier.Alt
-            || key.IsCtrl && modifier == KeyModifier.Ctrl
-            || key.IsShift && modifier == KeyModifier.Shift
-            || key.IsWin && modifier == KeyModifier.Win;
+        if (e.State is not ButtonState.Down)
+            return false;
+
+        return e.Key.IsAlt() && e.Modifier is KeyModifier.Shift
+            || e.Key.IsShift() && e.Modifier is KeyModifier.Alt
+            || e.Key.IsCtrl() && e.Modifier is KeyModifier.Shift
+            || e.Key.IsShift() && e.Modifier is KeyModifier.Ctrl;
     }
+
+    private bool IsSwitchLayoutShortcutUp(KeyChangedEventArgs e)
+    {
+        if (_waitingShortcut is not (Key wKey, KeyModifier wModifier) || e.State is not ButtonState.Up)
+            return false;
+
+        var isSameShortcut = e.Key == wKey && e.Modifier == wModifier;
+        var isReversedShortcut = MatchesModifier(e.Key, wModifier) && MatchesModifier(wKey, e.Modifier);
+
+        return isSameShortcut || isReversedShortcut;
+    }
+
+    private bool MatchesModifier(Key key, KeyModifier modifier) => modifier switch
+    {
+        KeyModifier.Alt => key.IsAlt(),
+        KeyModifier.Ctrl => key.IsCtrl(),
+        KeyModifier.Shift => key.IsShift(),
+        _ => false
+    };
 }

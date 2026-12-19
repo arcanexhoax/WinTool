@@ -1,5 +1,8 @@
-## v0.11.1
+## v0.12.0
+- Migrated from WPF to WinUI 3 with a redesigned interface, including navigation, settings, shortcut editing, and Input popup
 - Fixed automatic updates ignoring the custom installation folder and preventing the app from restarting afterward
+
+## v0.11.1
 - Fixed Input popup stealing focus in WinTool text boxes
 - Fixed crashes when detecting the text cursor position for Input popup
 - Fixed resizing of the `Run file with arguments` window and added scrolling for long arguments

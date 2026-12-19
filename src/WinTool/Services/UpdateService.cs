@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -8,16 +10,13 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
 using WinTool.CommandLine;
 using WinTool.Models;
 using WinTool.Options;
 
 namespace WinTool.Services;
 
-public class UpdateService(HttpClient httpClient, IFileSystem fileSystem, ILogger<UpdateService> logger, AppState appState, WritableOptions<UpdateOptions> updateOptions) : BackgroundService
+public partial class UpdateService(HttpClient httpClient, IFileSystem fileSystem, ILogger<UpdateService> logger, AppState appState, WritableOptions<UpdateOptions> updateOptions) : BackgroundService
 {
     private const string LatestReleaseUri = "https://api.github.com/repos/arcanexhoax/WinTool/releases/latest";
     private const string PrepareParameter = "/prepare";
@@ -192,7 +191,7 @@ public class UpdateService(HttpClient httpClient, IFileSystem fileSystem, ILogge
         if (updater.ExitCode != 0)
             throw new InvalidOperationException($"The updater failed to prepare the update with exit code {updater.ExitCode}.");
 
-        Application.Current.Shutdown();
+        App.Shutdown();
     }
 
     private void SetBackgroundCheckState(UpdateState state, UpdateCheckResult? result = null, Exception? error = null)

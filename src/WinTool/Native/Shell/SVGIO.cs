@@ -1,4 +1,4 @@
-﻿namespace WinTool.Native.Shell;
+namespace WinTool.Native.Shell;
 
 public enum SVGIO : uint
 {

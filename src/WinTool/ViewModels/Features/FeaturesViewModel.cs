@@ -1,15 +1,15 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using WinTool.Options;
 
 namespace WinTool.ViewModels.Features;
 
-public class FeaturesViewModel : ObservableObject
+public partial class FeaturesViewModel : ObservableObject
 {
     private readonly WritableOptions<FeaturesOptions> _featuresOptions;
 
     private bool _isInitializing;
 
-    public bool EnableSwitchLanguagePopup
+    public bool EnableInputPopup
     {
         get; set
         {
@@ -25,7 +25,7 @@ public class FeaturesViewModel : ObservableObject
         _featuresOptions = featuresOptions;
         _isInitializing = true;
 
-        EnableSwitchLanguagePopup = _featuresOptions.CurrentValue.EnableInputPopup;
+        EnableInputPopup = _featuresOptions.CurrentValue.EnableInputPopup;
 
         _isInitializing = false;
     }

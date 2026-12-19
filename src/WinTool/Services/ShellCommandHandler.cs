@@ -1,16 +1,17 @@
+using CommunityToolkit.WinUI;
 using Microsoft.Extensions.Logging;
 using System;
 using System.IO;
 using System.Linq;
-using System.Windows;
+using System.Threading.Tasks;
+using Windows.ApplicationModel.DataTransfer;
 using WinTool.CommandLine;
 using WinTool.Models;
 using WinTool.Native;
-using WinTool.Views.Shortcuts;
 
 namespace WinTool.Services;
 
-public class ShellCommandHandler(ILogger<ShellCommandHandler> logger, Shell shell, ViewFactory viewFactory, StaThreadService staThreadService, ProcessHelper processHelper, AppState appState)
+public class ShellCommandHandler(ILogger<ShellCommandHandler> logger, Shell shell, ProcessHelper processHelper, AppState appState, DialogService dialogService)
 {
     // File Explorer and Notepad resources used to compose the localized "New Text Document" name.
     // The resource IDs are undocumented, so keep fallbacks.
@@ -21,20 +22,20 @@ public class ShellCommandHandler(ILogger<ShellCommandHandler> logger, Shell shel
 
     private readonly ILogger _logger = logger;
     private readonly Shell _shell = shell;
-    private readonly ViewFactory _viewFactory = viewFactory;
-    private readonly StaThreadService _staThreadService = staThreadService;
     private readonly ProcessHelper _processHelper = processHelper;
     private readonly AppState _appState = appState;
+    private readonly DialogService _dialogService = dialogService;
 
-    public void CreateFile()
+    public Task CreateFileAsync()
     {
         var path = _shell.GetActiveShellPath();
 
         if (string.IsNullOrEmpty(path))
-            return;
+            return Task.CompletedTask;
 
         var availablePath = GetAvailableFilePath(path, GetNewFileName());
         CreateFile(availablePath);
+        return Task.CompletedTask;
     }
 
     public void CreateFile(string path)
@@ -58,7 +59,7 @@ public class ShellCommandHandler(ILogger<ShellCommandHandler> logger, Shell shel
         }, clp.ToString());
     }
 
-    public void CopyFilePath()
+    public Task CopyFilePathAsync()
     {
         var selectedItems = _shell.GetSelectedItems();
 
@@ -68,16 +69,18 @@ public class ShellCommandHandler(ILogger<ShellCommandHandler> logger, Shell shel
             string? folderPath = _shell.GetActiveShellPath();
 
             if (!string.IsNullOrEmpty(folderPath))
-                _staThreadService.Invoke(() => Clipboard.SetText(folderPath));
+                SetClipboardTextAsync(folderPath);
         }
         else
         {
             var filePaths = selectedItems.Select(i => i.Path);
-            _staThreadService.Invoke(() => Clipboard.SetText(string.Join(Environment.NewLine, filePaths)));
+            SetClipboardTextAsync(string.Join(Environment.NewLine, filePaths));
         }
+
+        return Task.CompletedTask;
     }
 
-    public void CopyFileName()
+    public Task CopyFileNameAsync()
     {
         var selectedItems = _shell.GetSelectedItems();
 
@@ -87,34 +90,38 @@ public class ShellCommandHandler(ILogger<ShellCommandHandler> logger, Shell shel
             string? folderPath = _shell.GetActiveShellPath();
 
             if (string.IsNullOrEmpty(folderPath))
-                return;
+                return Task.CompletedTask;
 
             DirectoryInfo di = new(folderPath);
-            _staThreadService.Invoke(() => Clipboard.SetText(di.Name));
+            SetClipboardTextAsync(di.Name);
         }
         else
         {
             var fileNames = selectedItems.Select(i => i.Name ?? i.Path);
-            _staThreadService.Invoke(() => Clipboard.SetText(string.Join(Environment.NewLine, fileNames)));
+            SetClipboardTextAsync(string.Join(Environment.NewLine, fileNames));
         }
+
+        return Task.CompletedTask;
     }
 
-    public void RunFileAsAdmin()
+    public Task RunFileAsAdminAsync()
     {
         var selectedItems = _shell.GetSelectedItems();
 
         if (selectedItems is [{ Path: var selectedItem }])
             _processHelper.Start(selectedItem, null, true);
+
+        return Task.CompletedTask;
     }
 
-    public void RunFileWithArgs()
+    public async Task RunFileWithArgsAsync()
     {
         var selectedItems = _shell.GetSelectedItems();
 
         if (selectedItems is not [{ Path: var selectedItem }])
             return;
 
-        var result = _viewFactory.ShowDialog<RunWithArgsWindow, string, RunWithArgsOutput>(selectedItem);
+        var result = await _dialogService.ShowRunWithArgsAsync(selectedItem);
 
         if (result is not { Success: true, Data: { } data })
             return;
@@ -131,16 +138,30 @@ public class ShellCommandHandler(ILogger<ShellCommandHandler> logger, Shell shel
             _processHelper.Start(selectedItem, data.Args, data.RunAsAdmin);
     }
 
-    public void OpenInCmd() => OpenInCmd(false);
+    public Task OpenInCmdAsync() => OpenInCmd(false);
 
-    public void OpenInCmdAsAdmin() => OpenInCmd(true);
+    public Task OpenInCmdAsAdminAsync() => OpenInCmd(true);
 
-    private void OpenInCmd(bool asAdmin)
+    private Task OpenInCmd(bool asAdmin)
     {
         string? folderPath = _shell.GetActiveShellPath();
 
         if (!string.IsNullOrEmpty(folderPath))
             _processHelper.Start("cmd.exe", $"/k cd /d \"{folderPath}\"", asAdmin);
+
+        return Task.CompletedTask;
+    }
+
+    private Task SetClipboardTextAsync(string text)
+    {
+        return App.Dispatcher.EnqueueAsync(() =>
+        {
+            var data = new DataPackage { RequestedOperation = DataPackageOperation.Copy };
+            data.SetText(text);
+
+            Clipboard.SetContent(data);
+            Clipboard.Flush();
+        });
     }
 
     internal static string GetAvailableFilePath(string directoryPath, string fileName)

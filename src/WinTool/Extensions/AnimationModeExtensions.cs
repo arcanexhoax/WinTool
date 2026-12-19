@@ -1,13 +1,17 @@
-using System.Windows;
+using Windows.UI.ViewManagement;
 using WinTool.Native;
-using WinTool.ViewModels.Settings;
+using WinTool.Options;
 
 namespace WinTool.Extensions;
 
 public static class AnimationModeExtensions
 {
-    private static volatile EffectivePowerMode _effectivePowerMode = EffectivePowerMode.Balanced;
+    private const int SM_REMOTESESSION = 0x1000;
+
+    private static readonly UISettings s_uiSettings = new();
     private static readonly NativeMethods.EffectivePowerModeCallback _powerModeCallback = OnEffectivePowerModeChanged;
+
+    private static volatile EffectivePowerMode _effectivePowerMode = EffectivePowerMode.Balanced;
 
     static AnimationModeExtensions()
     {
@@ -20,8 +24,8 @@ public static class AnimationModeExtensions
         {
             AnimationMode.On => true,
             AnimationMode.Off => false,
-            _ => !SystemParameters.IsRemoteSession
-                 && SystemParameters.ClientAreaAnimation
+            _ => NativeMethods.GetSystemMetrics(SM_REMOTESESSION) == 0
+                 && s_uiSettings.AnimationsEnabled
                  && !IsEnergySaverOn()
         };
     }

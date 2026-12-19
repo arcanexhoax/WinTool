@@ -105,6 +105,9 @@
         <Feature Id="MainFeature" Title="WinTool" Level="1">
             <ComponentRef Id="WinToolComponent" />
             <ComponentRef Id="WinToolUpdaterComponent" />
+            <Files Include="$(WinToolPublishDir)**" Directory="INSTALLFOLDER">
+                <Exclude Files="$(WinToolPublishDir)WinTool.exe" />
+            </Files>
         </Feature>
     </Package>
 </Wix>

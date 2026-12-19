@@ -7,12 +7,13 @@ using System.Threading;
 using System.Threading.Tasks;
 using WinTool.Models;
 using WinTool.Options;
+
 namespace WinTool.Services;
 
-public class ShortcutsService : BackgroundService
+public partial class ShortcutsService : BackgroundService
 {
     private readonly ILogger _logger;
-    private readonly IKeyInterceptor _keyInterceptor;
+    private readonly IInputInterceptor _inputInterceptor;
     private readonly WritableOptions<ShortcutsOptions> _options;
     private readonly ShellCommandHandler _shellCommandHandler;
     private readonly ShortcutContext _shortcutContext;
@@ -23,7 +24,7 @@ public class ShortcutsService : BackgroundService
 
     public ShortcutsService(
         ILogger<ShortcutsService> logger,
-        IKeyInterceptor keyInterceptor,
+        IInputInterceptor inputInterceptor,
         WritableOptions<ShortcutsOptions> options,
         ShellCommandHandler shellCommandHandler,
         ShortcutContext shortcutContext,
@@ -34,59 +35,58 @@ public class ShortcutsService : BackgroundService
         _shellCommandHandler = shellCommandHandler;
         _shortcutContext = shortcutContext;
         _shell = shell;
-        _keyInterceptor = keyInterceptor;
-        _keyInterceptor.ShortcutPressed += OnShortcutPressed;
+        _inputInterceptor = inputInterceptor;
+        _inputInterceptor.KeyChanged += OnKeyChanged;
 
         AvailableCommands = new Dictionary<string, ShortcutCommand>()
         {
-            { ShortcutNames.CreateFile, new(ShortcutNames.CreateFile, null, _shellCommandHandler.CreateFile) },
-            { ShortcutNames.SelectedItemCopyPath, new(ShortcutNames.SelectedItemCopyPath, null, _shellCommandHandler.CopyFilePath) },
-            { ShortcutNames.SelectedItemCopyName, new(ShortcutNames.SelectedItemCopyName, null, _shellCommandHandler.CopyFileName) },
-            { ShortcutNames.RunFileAsAdmin, new(ShortcutNames.RunFileAsAdmin, null, _shellCommandHandler.RunFileAsAdmin) },
-            { ShortcutNames.RunFileWithArgs, new(ShortcutNames.RunFileWithArgs, null, _shellCommandHandler.RunFileWithArgs) },
-            { ShortcutNames.OpenFolderInCmd, new(ShortcutNames.OpenFolderInCmd, null, _shellCommandHandler.OpenInCmd) },
-            { ShortcutNames.OpenFolderInCmdAsAdmin, new(ShortcutNames.OpenFolderInCmdAsAdmin, null, _shellCommandHandler.OpenInCmdAsAdmin) }
+            { ShortcutNames.CreateFile, new(ShortcutNames.CreateFile, null, _shellCommandHandler.CreateFileAsync) },
+            { ShortcutNames.SelectedItemCopyPath, new(ShortcutNames.SelectedItemCopyPath, null, _shellCommandHandler.CopyFilePathAsync) },
+            { ShortcutNames.SelectedItemCopyName, new(ShortcutNames.SelectedItemCopyName, null, _shellCommandHandler.CopyFileNameAsync) },
+            { ShortcutNames.RunFileAsAdmin, new(ShortcutNames.RunFileAsAdmin, null, _shellCommandHandler.RunFileAsAdminAsync) },
+            { ShortcutNames.RunFileWithArgs, new(ShortcutNames.RunFileWithArgs, null, _shellCommandHandler.RunFileWithArgsAsync) },
+            { ShortcutNames.OpenFolderInCmd, new(ShortcutNames.OpenFolderInCmd, null, _shellCommandHandler.OpenInCmdAsync) },
+            { ShortcutNames.OpenFolderInCmdAsAdmin, new(ShortcutNames.OpenFolderInCmdAsAdmin, null, _shellCommandHandler.OpenInCmdAsAdminAsync) }
         };
-    }
 
-    protected override Task ExecuteAsync(CancellationToken stoppingToken)
-    {
         foreach (var (name, scStr) in _options.CurrentValue.Shortcuts)
         {
-            if (Shortcut.TryParse(scStr, KeyState.Down, out var shortcut)
+            if (Shortcut.TryParse(scStr, out var shortcut)
                 && AvailableCommands.TryGetValue(name, out var shortcutCommand))
             {
                 shortcutCommand.Shortcut = shortcut;
                 Shortcuts[shortcut] = shortcutCommand;
             }
         }
-
-        return Task.CompletedTask;
     }
 
-    private void OnShortcutPressed(object? sender, ShortcutPressedEventArgs e)
-    {
-        if (_shortcutContext.IsEditing || !_shell.IsActive || !Shortcuts.TryGetValue(e.Shortcut, out var shortcutCommand))
-        {
-            e.IsHandled = false;
-            return;
-        }
+    protected override Task ExecuteAsync(CancellationToken stoppingToken) => Task.CompletedTask;
 
-        Task.Run(() =>
+    private void OnKeyChanged(object? sender, KeyChangedEventArgs e)
+    {
+        if (e.State != ButtonState.Down || _shortcutContext.IsEditing || !_shell.IsActive)
+            return;
+
+        var shortcut = new Shortcut(e.Key, e.Modifier);
+
+        if (!Shortcuts.TryGetValue(shortcut, out var shortcutCommand))
+            return;
+
+        e.IsHandled = true;
+
+        Task.Run(async () =>
         {
             _logger.LogDebug("Executing shortcut command {CommandId}", shortcutCommand.Id);
 
             try
             {
-                shortcutCommand.Command();
+                await shortcutCommand.Command();
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Failed to execute command {CommandId}", shortcutCommand.Id);
             }
         });
-
-        e.IsHandled = true;
     }
 
     public void EditShortcut(string shortcutId, Shortcut newShortcut)

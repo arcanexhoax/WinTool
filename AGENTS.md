@@ -4,7 +4,7 @@
 - Follow `.editorconfig` and write code in the user's existing style.
 
 ## Repository
-- Stack: .NET 10, C# 14, WPF.
+- Stack: .NET 11, C# preview, WinUI 3.
 
 ## Repository Guidelines
 - When building or testing, follow the instructions in [building.md](docs/building.md).

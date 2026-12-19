@@ -4,7 +4,7 @@ using System.Threading;
 
 namespace WinTool.Services;
 
-public class StaThreadService : IDisposable
+public partial class StaThreadService : IDisposable
 {
     private const int OperationTimeoutMs = 5000;
 
