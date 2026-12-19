@@ -13,7 +13,7 @@ namespace WinTool.WinUI.Services;
 public partial class ShortcutsService : BackgroundService
 {
     private readonly ILogger _logger;
-    private readonly IKeyInterceptor _keyInterceptor;
+    private readonly IInputInterceptor _inputInterceptor;
     private readonly WritableOptions<ShortcutsOptions> _options;
     private readonly ShellCommandHandler _shellCommandHandler;
     private readonly ShortcutContext _shortcutContext;
@@ -24,7 +24,7 @@ public partial class ShortcutsService : BackgroundService
 
     public ShortcutsService(
         ILogger<ShortcutsService> logger,
-        IKeyInterceptor keyInterceptor,
+        IInputInterceptor inputInterceptor,
         WritableOptions<ShortcutsOptions> options,
         ShellCommandHandler shellCommandHandler,
         ShortcutContext shortcutContext,
@@ -35,8 +35,8 @@ public partial class ShortcutsService : BackgroundService
         _shellCommandHandler = shellCommandHandler;
         _shortcutContext = shortcutContext;
         _shell = shell;
-        _keyInterceptor = keyInterceptor;
-        _keyInterceptor.ShortcutPressed += OnShortcutPressed;
+        _inputInterceptor = inputInterceptor;
+        _inputInterceptor.KeyChanged += OnKeyChanged;
 
         AvailableCommands = new Dictionary<string, ShortcutCommand>()
         {
@@ -51,7 +51,7 @@ public partial class ShortcutsService : BackgroundService
 
         foreach (var (name, scStr) in _options.CurrentValue.Shortcuts)
         {
-            if (Shortcut.TryParse(scStr, KeyState.Down, out var shortcut)
+            if (Shortcut.TryParse(scStr, out var shortcut)
                 && AvailableCommands.TryGetValue(name, out var shortcutCommand))
             {
                 shortcutCommand.Shortcut = shortcut;
@@ -62,13 +62,17 @@ public partial class ShortcutsService : BackgroundService
 
     protected override Task ExecuteAsync(CancellationToken stoppingToken) => Task.CompletedTask;
 
-    private void OnShortcutPressed(object? sender, ShortcutPressedEventArgs e)
+    private void OnKeyChanged(object? sender, KeyChangedEventArgs e)
     {
-        if (_shortcutContext.IsEditing || !_shell.IsActive || !Shortcuts.TryGetValue(e.Shortcut, out var shortcutCommand))
-        {
-            e.IsHandled = false;
+        if (e.State != ButtonState.Down || _shortcutContext.IsEditing || !_shell.IsActive)
             return;
-        }
+
+        var shortcut = new Shortcut(e.Key, e.Modifier);
+
+        if (!Shortcuts.TryGetValue(shortcut, out var shortcutCommand))
+            return;
+
+        e.IsHandled = true;
 
         Task.Run(async () =>
         {
@@ -83,8 +87,6 @@ public partial class ShortcutsService : BackgroundService
                 _logger.LogError(ex, "Failed to execute command {CommandId}", shortcutCommand.Id);
             }
         });
-
-        e.IsHandled = true;
     }
 
     public void EditShortcut(string shortcutId, Shortcut newShortcut)

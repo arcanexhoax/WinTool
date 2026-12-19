@@ -1,7 +1,6 @@
-using GlobalKeyInterceptor;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Input;
+using WinTool.WinUI.Models;
 using WinTool.WinUI.ViewModels.Shortcuts;
 
 namespace WinTool.WinUI.Views.Shortcuts;

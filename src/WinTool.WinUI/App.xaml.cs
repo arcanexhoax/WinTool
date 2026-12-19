@@ -95,7 +95,7 @@ public partial class App : Application
         builder.Services.AddSingleton<ShortcutContext>();
         builder.Services.AddSingleton<AppState>();
         builder.Services.AddSingleton<RunWithArgsDialogState>();
-        builder.Services.AddSingleton<IKeyInterceptor>(_ => new KeyInterceptor()); // TODO add Start method
+        builder.Services.AddSingleton<IInputInterceptor, InputInterceptor>();
         builder.Services.AddSingleton<WritableOptions<SettingsOptions>>();
         builder.Services.AddSingleton<WritableOptions<FeaturesOptions>>();
         builder.Services.AddSingleton<WritableOptions<ShortcutsOptions>>();
@@ -131,6 +131,9 @@ public partial class App : Application
 
         if (RunAsAdminIfNeeded(processHelper, settings, clp))
             return;
+
+        var interceptor = _app.Services.GetRequiredService<IInputInterceptor>();
+        interceptor.Start(InputDevice.Keyboard);
 
         // activate the popup window
         _inputPopupWindow = _app.Services.GetRequiredService<InputPopupWindow>();

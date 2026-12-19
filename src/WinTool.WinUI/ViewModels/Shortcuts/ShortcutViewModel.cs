@@ -1,7 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using GlobalKeyInterceptor;
-using Microsoft.UI.Xaml;
 using System.Threading.Tasks;
 using WinTool.WinUI.Models;
 using WinTool.WinUI.Properties;

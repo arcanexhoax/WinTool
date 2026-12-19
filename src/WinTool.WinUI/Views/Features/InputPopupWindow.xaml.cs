@@ -22,7 +22,7 @@ public partial class InputPopupWindow : Window
     private const double SelectionAnimTimeMs = 150;
     private const double SelectionItemWidth = 48;
 
-    private readonly IKeyInterceptor _keyInterceptor;
+    private readonly IInputInterceptor _inputInterceptor;
     private readonly IOptionsMonitor<SettingsOptions> _settingsOptions;
     private readonly InputPopupViewModel _viewModel;
     private readonly DispatcherTimer _hideTimer = new() { Interval = TimeSpan.FromMilliseconds(1500) };
@@ -38,12 +38,12 @@ public partial class InputPopupWindow : Window
     private int _slideTo;
     private Storyboard? _selectionAnimation;
 
-    public InputPopupWindow(InputPopupViewModel viewModel, IKeyInterceptor keyInterceptor, IOptionsMonitor<SettingsOptions> settingsOptions)
+    public InputPopupWindow(InputPopupViewModel viewModel, IInputInterceptor inputInterceptor, IOptionsMonitor<SettingsOptions> settingsOptions)
     {
         InitializeComponent();
 
         RootBorder.DataContext = _viewModel = viewModel;
-        _keyInterceptor = keyInterceptor;
+        _inputInterceptor = inputInterceptor;
         _settingsOptions = settingsOptions;
         _handle = WinRT.Interop.WindowNative.GetWindowHandle(this);
 
@@ -55,7 +55,7 @@ public partial class InputPopupWindow : Window
         NativeMethods.ConfigurePopup(_handle);
 
         _viewModel.ShowPopup += OnShowPopup;
-        _keyInterceptor.ShortcutPressed += OnShortcutPressed;
+        _inputInterceptor.KeyChanged += OnKeyChanged;
         _hideTimer.Tick += (_, _) => HidePopup();
         _slideTimer.Tick += OnSlideTick;
         Closed += OnClosed;
@@ -89,11 +89,11 @@ public partial class InputPopupWindow : Window
         _hideTimer.Start();
     }
 
-    private void OnShortcutPressed(object? sender, ShortcutPressedEventArgs e)
+    private void OnKeyChanged(object? sender, KeyChangedEventArgs e)
     {
-        if (e.Shortcut.Modifier is KeyModifier.Shift or KeyModifier.None
-            && !e.Shortcut.Key.IsModifier
-            && e.Shortcut.State is KeyState.Down)
+        if (e.Modifier is KeyModifier.Shift or KeyModifier.None
+            && !e.Key.IsModifier()
+            && e.State is ButtonState.Down)
         {
             DispatcherQueue.TryEnqueue(HidePopup);
         }
@@ -203,7 +203,7 @@ public partial class InputPopupWindow : Window
     private void OnClosed(object sender, WindowEventArgs args)
     {
         _viewModel.ShowPopup -= OnShowPopup;
-        _keyInterceptor.ShortcutPressed -= OnShortcutPressed;
+        _inputInterceptor.KeyChanged -= OnKeyChanged;
 
         _hideTimer.Stop();
         _slideTimer.Stop();

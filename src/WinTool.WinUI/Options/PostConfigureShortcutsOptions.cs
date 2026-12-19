@@ -2,6 +2,7 @@ using GlobalKeyInterceptor;
 using Microsoft.Extensions.Options;
 using System.Collections.Generic;
 using System.Linq;
+using WinTool.WinUI.Models;
 
 namespace WinTool.WinUI.Options;
 
@@ -22,10 +23,10 @@ public class PostConfigureShortcutsOptions : IPostConfigureOptions<ShortcutsOpti
     {
         var usedShortcuts = new HashSet<Shortcut>();
         var acceptedShortcuts = new HashSet<string>();
-        var defaultShortcuts = _defaultShortcuts.ToDictionary(s => s.Key, s => Shortcut.Parse(s.Value, KeyState.Down));
+        var defaultShortcuts = _defaultShortcuts.ToDictionary(s => s.Key, s => Shortcut.Parse(s.Value));
         var actualShortcuts = o.Shortcuts.ToDictionary(
             s => s.Key,
-            s => Shortcut.TryParse(s.Value, KeyState.Down, out var p) && p.Modifier != KeyModifier.None ? p : null);
+            s => Shortcut.TryParse(s.Value, out var p) && p.Modifier != KeyModifier.None ? p : null);
 
         foreach (var (name, actualSc) in actualShortcuts)
         {

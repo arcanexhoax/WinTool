@@ -13,15 +13,15 @@ public class Shortcut : Control
 {
     public static readonly DependencyProperty TokensProperty = DependencyProperty.Register(nameof(Tokens), typeof(IReadOnlyList<ShortcutToken>), typeof(Shortcut), new PropertyMetadata(Array.Empty<ShortcutToken>()));
 
-    public static readonly DependencyProperty ValueProperty = DependencyProperty.Register(nameof(Value), typeof(GlobalKeyInterceptor.Shortcut), typeof(Shortcut), new PropertyMetadata(null, OnValueChanged));
+    public static readonly DependencyProperty ValueProperty = DependencyProperty.Register(nameof(Value), typeof(Models.Shortcut), typeof(Shortcut), new PropertyMetadata(null, OnValueChanged));
 
     public static readonly DependencyProperty IsClickableProperty = DependencyProperty.Register(nameof(IsClickable), typeof(bool), typeof(Shortcut), new PropertyMetadata(false));
 
     public static readonly DependencyProperty CommandProperty = DependencyProperty.Register(nameof(Command), typeof(ICommand), typeof(Shortcut), new PropertyMetadata(null));
 
-    public GlobalKeyInterceptor.Shortcut? Value
+    public Models.Shortcut? Value
     {
-        get => (GlobalKeyInterceptor.Shortcut?)GetValue(ValueProperty);
+        get => (Models.Shortcut?)GetValue(ValueProperty);
         set => SetValue(ValueProperty, value);
     }
 
@@ -51,10 +51,10 @@ public class Shortcut : Control
     private static void OnValueChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs e)
     {
         var control = (Shortcut)dependencyObject;
-        control.Tokens = control.BuildTokens((GlobalKeyInterceptor.Shortcut?)e.NewValue);
+        control.Tokens = control.BuildTokens((Models.Shortcut?)e.NewValue);
     }
 
-    private List<ShortcutToken> BuildTokens(GlobalKeyInterceptor.Shortcut? shortcut)
+    private List<ShortcutToken> BuildTokens(Models.Shortcut? shortcut)
     {
         if (shortcut is null)
             return [];
